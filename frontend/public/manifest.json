@@ -1,0 +1,44 @@
+{
+  "name": "Pankaj Pan Cornar - Botad Home Delivery",
+  "short_name": "Pankaj Pan Cornar",
+  "description": "Authentic fresh Paan & Sweet Refreshers delivered fresh to your door in 30 minutes in Botad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#081a13",
+  "theme_color": "#062c1d",
+  "orientation": "portrait",
+  "categories": ["food", "shopping", "lifestyle"],
+  "shortcuts": [
+    {
+      "name": "🛍️ Buyer Storefront App",
+      "short_name": "Buyer App",
+      "description": "Browse menu & order fresh Paan",
+      "url": "/"
+    },
+    {
+      "name": "🧑‍🍳 Seller Kitchen KDS App",
+      "short_name": "Seller App",
+      "description": "Seller Kitchen Orders & Camera Photos",
+      "url": "/seller"
+    },
+    {
+      "name": "🛵 Delivery Partner App",
+      "short_name": "Delivery App",
+      "description": "Delivery Rider App & 30-Day Cash Log",
+      "url": "/delivery"
+    }
+  ],
+  "icons": [
+    {
+      "src": "/images/app_logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

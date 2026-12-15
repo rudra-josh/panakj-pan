@@ -1,0 +1,257 @@
+const bcrypt = require('bcryptjs');
+const pool = require('../config/db');
+const generateToken = require('../utils/token');
+
+function formatError(err) {
+  if (err.code === 'ECONNREFUSED') {
+    return 'Database connection failed. Please make sure MySQL service is running on port 3306.';
+  }
+  if (err.code === 'ER_BAD_DB_ERROR') {
+    return 'Database paan_parlour does not exist. Please import database/schema.sql.';
+  }
+  if (err.code === 'ER_NO_SUCH_TABLE') {
+    return 'Database table does not exist. Please import database/schema.sql.';
+  }
+  return err.message || err.sqlMessage || err.code || 'Internal server error';
+}
+
+const { sendResetPasswordEmail, sendVerificationOtpEmail } = require('../utils/mailer');
+const { syncUserToFirebase } = require('../utils/syncToFirebase');
+
+// Store pending registration OTPs in-memory: Map<cleanEmail, { otp, expires }>
+const registerOtps = new Map();
+
+async function sendRegisterOtp(req, res) {
+  try {
+    const { email, name } = req.body;
+    if (!email || !email.trim()) return res.status(400).json({ message: 'Email address is required' });
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Check if email already registered
+    const [existing] = await pool.query('SELECT id FROM users WHERE email=?', [cleanEmail]);
+    if (existing.length) {
+      return res.status(409).json({ message: 'Email is already registered. Please sign in.' });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+    registerOtps.set(cleanEmail, { otp, expires });
+
+    res.json({ message: 'Verification OTP sent to your email address.' });
+
+    // Send email in background
+    sendVerificationOtpEmail(cleanEmail, otp, name || '').catch(err => {
+      console.error('[REGISTRATION OTP EMAIL ERROR]', err.message);
+    });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+async function register(req, res) {
+  try {
+    const { name, email, password, phone, otp, role } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required' });
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!otp || !otp.toString().trim()) {
+      return res.status(400).json({ message: 'Email verification OTP code is required' });
+    }
+
+    const pending = registerOtps.get(cleanEmail);
+    if (!pending || pending.otp.toString() !== otp.toString().trim()) {
+      return res.status(400).json({ message: 'Invalid verification OTP. Please check your email and try again.' });
+    }
+
+    if (new Date() > pending.expires) {
+      registerOtps.delete(cleanEmail);
+      return res.status(400).json({ message: 'Verification OTP code has expired. Please request a new OTP.' });
+    }
+
+    const [existing] = await pool.query('SELECT id FROM users WHERE email=?', [cleanEmail]);
+    if (existing.length) {
+      registerOtps.delete(cleanEmail);
+      return res.status(409).json({ message: 'Email already registered' });
+    }
+
+    const validRoles = ['customer', 'admin', 'seller', 'delivery'];
+    const userRole = (role && validRoles.includes(role.toString().toLowerCase())) ? role.toString().toLowerCase() : 'customer';
+
+    const hashed = await bcrypt.hash(password, 10);
+    const [result] = await pool.query(
+      'INSERT INTO users (name,email,password,phone,role) VALUES (?,?,?,?,?)',
+      [name, cleanEmail, hashed, phone || null, userRole]
+    );
+
+    // Clear consumed OTP
+    registerOtps.delete(cleanEmail);
+
+    const user = { id: result.insertId, name, email: cleanEmail, phone: phone || null, role: userRole };
+    await syncUserToFirebase(cleanEmail);
+    res.status(201).json({ user, token: generateToken(user) });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+
+async function login(req, res) {
+  try {
+    const { email, password } = req.body;
+    const [rows] = await pool.query('SELECT * FROM users WHERE email=?', [email]);
+    if (!rows.length) return res.status(401).json({ message: 'Invalid email or password' });
+
+    const user = rows[0];
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(401).json({ message: 'Invalid email or password' });
+
+    const safeUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || null, role: user.role };
+    res.json({ user: safeUser, token: generateToken(safeUser) });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+const jwt = require('jsonwebtoken');
+
+async function googleAuth(req, res) {
+  try {
+    const { name, email, credential, idToken } = req.body;
+    let targetEmail = email;
+    let targetName = name;
+
+    const rawToken = credential || idToken;
+    if (rawToken) {
+      try {
+        const decoded = jwt.decode(rawToken);
+        if (decoded && decoded.email) {
+          targetEmail = decoded.email;
+          targetName = decoded.name || targetName || targetEmail.split('@')[0];
+        }
+      } catch (e) {
+        console.warn('Google credential decode fallback:', e.message);
+      }
+    }
+
+    if (!targetEmail) {
+      return res.status(400).json({ message: 'Email or Google credential is required for Google login' });
+    }
+
+    let [rows] = await pool.query('SELECT * FROM users WHERE email=?', [targetEmail]);
+    let user;
+
+    if (!rows.length) {
+      const userName = targetName || targetEmail.split('@')[0];
+      const randomPassword = await bcrypt.hash(`google_${Date.now()}_${Math.random()}`, 10);
+      const [result] = await pool.query(
+        'INSERT INTO users (name, email, password, phone, role) VALUES (?, ?, ?, ?, ?)',
+        [userName, targetEmail, randomPassword, null, 'customer']
+      );
+      user = { id: result.insertId, name: userName, email: targetEmail, phone: null, role: 'customer' };
+    } else {
+      user = rows[0];
+    }
+
+    const safeUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || null, role: user.role };
+    res.json({ user: safeUser, token: generateToken(safeUser) });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+async function forgotPassword(req, res) {
+  try {
+    const { email } = req.body;
+    if (!email || !email.trim()) return res.status(400).json({ message: 'Email address is required' });
+
+    const cleanEmail = email.trim();
+    let [rows] = await pool.query('SELECT * FROM users WHERE email=?', [cleanEmail]);
+    
+    if (!rows.length) {
+      // Auto-create user account if missing so user can set/reset password seamlessly
+      const defaultName = cleanEmail.split('@')[0];
+      const tempHash = await bcrypt.hash(`temp_${Date.now()}`, 10);
+      await pool.query(
+        'INSERT INTO users (name, email, password, phone, role) VALUES (?, ?, ?, ?, ?)',
+        [defaultName, cleanEmail, tempHash, null, 'customer']
+      );
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
+
+    await pool.query('UPDATE users SET reset_otp=?, reset_otp_expires=? WHERE email=?', [otp, expires, cleanEmail]);
+    
+    // Send response immediately so client doesn't time out
+    res.json({ message: 'Password reset verification code (OTP) sent to your email address.' });
+
+    // Trigger Firebase sync and email delivery asynchronously in background
+    Promise.all([
+      syncUserToFirebase(cleanEmail),
+      sendResetPasswordEmail(cleanEmail, otp)
+    ]).catch(err => {
+      console.error('[BACKGROUND TASK ERROR]', err.message);
+    });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+async function resetPassword(req, res) {
+  try {
+    const { email, otp, newPassword } = req.body;
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ message: 'Email, OTP code and new password are required' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters long' });
+    }
+
+    const [rows] = await pool.query('SELECT * FROM users WHERE email=?', [email.trim()]);
+    if (!rows.length) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const user = rows[0];
+    if (!user.reset_otp || user.reset_otp.toString() !== otp.toString()) {
+      return res.status(400).json({ message: 'Invalid OTP code. Please check your email and try again.' });
+    }
+
+    if (user.reset_otp_expires && new Date() > new Date(user.reset_otp_expires)) {
+      return res.status(400).json({ message: 'OTP code has expired. Please request a new code.' });
+    }
+
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE users SET password=?, reset_otp=NULL, reset_otp_expires=NULL WHERE email=?', [hashed, email.trim()]);
+
+    // Update Firebase Firestore
+    await syncUserToFirebase(email.trim());
+
+    res.json({ message: 'Password updated successfully! You can now log in.' });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+async function removeBuyers(req, res) {
+  try {
+    const [result] = await pool.query("DELETE FROM users WHERE role = 'customer'");
+    res.json({
+      message: 'All buyer/customer accounts removed successfully',
+      deletedCount: result.affectedRows || 0
+    });
+  } catch (err) {
+    res.status(500).json({ message: formatError(err) });
+  }
+}
+
+module.exports = { register, sendRegisterOtp, login, googleAuth, removeBuyers, forgotPassword, resetPassword };
+
+
+
+
+
