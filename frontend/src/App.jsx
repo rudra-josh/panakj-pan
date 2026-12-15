@@ -5,108 +5,26 @@ import SellerPortal from './SellerPortal';
 import DeliveryPortal from './DeliveryPortal';
 
 
-const SAMPLE_PRODUCTS = [
-  {
-    id: 101,
-    name: 'Royal Shahi Meetha Paan',
-    description: 'Fresh betel leaf filled with aromatic Gulkand, sweet saunf, coconut powder, saffron, and silver leaf vark.',
-    price: 60.00,
-    category: 'Royal Meetha',
-    image: '/images/meetha_paan.png',
-    tag: 'Bestseller',
-    rating: 4.9
-  },
-  {
-    id: 102,
-    name: 'Belgian Chocolate Paan',
-    description: 'Crisp betel leaf stuffed with sweet mukhwas, enrobed in rich Belgian dark chocolate and colorful sprinkles.',
-    price: 80.00,
-    category: 'Chocolate & Dessert',
-    image: '/images/chocolate_paan.png',
-    tag: 'Popular',
-    rating: 4.8
-  },
-  {
-    id: 103,
-    name: 'Exotic Fire Flame Paan',
-    description: 'A thrilling culinary experience! Infused with flaming aromatic cloves, cardamom, and secret digestive spices.',
-    price: 100.00,
-    category: 'Fire & Exotic',
-    image: '/images/fire_paan.png',
-    tag: 'Exotic Special',
-    rating: 5.0
-  },
-  {
-    id: 104,
-    name: 'Banarasi Silver Leaf Special',
-    description: 'Traditional Banarasi leaf with crushed almonds, cashews, tutty-fruity, and edible pure silver vark.',
-    price: 75.00,
-    category: 'Royal Meetha',
-    image: '/images/meetha_paan.png',
-    tag: 'Classic',
-    rating: 4.7
-  },
-  {
-    id: 105,
-    name: 'Ice Burst Mint Paan',
-    description: 'Refreshing menthol and cooling peppermint crystals blended with sweet Gulkand for an instant icy fresh breath.',
-    price: 65.00,
-    category: 'Royal Meetha',
-    image: '/images/meetha_paan.png',
-    tag: 'Cooling',
-    rating: 4.6
-  },
-  {
-    id: 106,
-    name: 'Royal Shahi Mukhwas Box',
-    description: 'Premium mix of roasted fennel seeds, melon seeds, dates, almonds, and rose petal preserves.',
-    price: 150.00,
-    category: 'Paan Masala & Mukhwas',
-    image: '/images/hero_banner.png',
-    tag: 'Gift Pack',
-    rating: 4.9
-  },
-  {
-    id: 107,
-    name: 'Thums Up Chilled Can (300ml)',
-    description: 'Ice cold carbonated cola drink with strong fizzy punch. Delivered ice cold.',
-    price: 40.00,
-    category: 'Soft Drinks & Cold Beverages',
-    image: '/images/hero_banner.png',
-    tag: 'Ice Cold',
-    rating: 4.8
-  },
-  {
-    id: 108,
-    name: 'Red Bull Energy Drink (250ml)',
-    description: 'Vitalizes body and mind. Premium chilled energy drink.',
-    price: 125.00,
-    category: 'Soft Drinks & Cold Beverages',
-    image: '/images/hero_banner.png',
-    tag: 'Chilled',
-    rating: 4.9
-  },
-  {
-    id: 109,
-    name: 'Rajnigandha Premium Paan Masala',
-    description: 'Blended with saffron, cardamom, and premium betel nut flakes.',
-    price: 50.00,
-    category: 'Paan Masala & Mukhwas',
-    image: '/images/meetha_paan.png',
-    tag: 'Premium',
-    rating: 4.8
-  },
-  {
-    id: 110,
-    name: 'Classic Milds Cigarettes (Pack of 10)',
-    description: 'Sealed pack of premium fine tobacco cigarettes.',
-    price: 180.00,
-    category: 'Tobacco & Premium Cigars',
-    image: '/images/fire_paan.png',
-    tag: 'Sealed Pack',
-    rating: 4.7
-  }
-];
+const FALLBACK_PRODUCT_IMAGE = '/images/meetha_paan.png';
+
+function handleImageError(e) {
+  e.currentTarget.onerror = null;
+  e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+}
+
+function mapApiProduct(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    description: p.description || 'Authentic fresh Paan made with premium gulkand and digestive spices.',
+    price: Number(p.price) || 0,
+    category: p.category_name || p.category || 'Paan',
+    image: p.image_url || p.image || FALLBACK_PRODUCT_IMAGE,
+    image_url: p.image_url || p.image || FALLBACK_PRODUCT_IMAGE,
+    tag: p.tag || 'Fresh Specialty',
+    rating: p.rating || 4.9
+  };
+}
 
 
 function Layout({ children, cartCount, fetchCart, shopStatus }) {
@@ -780,8 +698,31 @@ function Home({ shopStatus }) {
   const navigate = useNavigate();
   const [pin, setPin] = useState('');
   const [pinStatus, setPinStatus] = useState('');
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [totalProductsCount, setTotalProductsCount] = useState(0);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [featuredError, setFeaturedError] = useState('');
 
   const validPins = ['364710'];
+
+  async function loadFeaturedProducts() {
+    setFeaturedLoading(true);
+    setFeaturedError('');
+    try {
+      const { data } = await api.get('/products');
+      const items = Array.isArray(data) ? data.map(mapApiProduct) : [];
+      setTotalProductsCount(items.length);
+      setFeaturedProducts(items.slice(0, 3));
+    } catch (err) {
+      setFeaturedError(err.userMessage || 'Unable to load specialties right now.');
+    } finally {
+      setFeaturedLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadFeaturedProducts();
+  }, []);
 
   function checkDelivery(e) {
     e.preventDefault();
@@ -876,7 +817,7 @@ function Home({ shopStatus }) {
           <h4 style={{ marginBottom: '4px', fontSize: '18px' }}>Check Instant Home Delivery Availability</h4>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Enter your 6-digit postal PIN code to confirm express delivery slot</p>
         </div>
-        <form onSubmit={checkDelivery} style={{ display: 'flex', gap: '10px', width: '360px' }}>
+        <form onSubmit={checkDelivery} style={{ display: 'flex', gap: '10px', width: '100%', maxWidth: '360px' }}>
           <input
             type="text"
             placeholder="e.g. 364710"
@@ -891,40 +832,53 @@ function Home({ shopStatus }) {
       {pinStatus && <div className="notice" style={{ marginBottom: '40px' }}>{pinStatus}</div>}
 
       {/* Best Sellers Showcase */}
-      <div style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h2 style={{ fontSize: '32px', color: 'var(--royal-gold)' }}>Pankaj Signature Specialties</h2>
           <p style={{ color: 'var(--text-muted)' }}>Our customer favorite handcrafted paan creations</p>
         </div>
         <Link to="/products" className="button button-secondary" style={{ padding: '8px 20px', fontSize: '14px' }}>
-          View All Items (6+)
+          View All Items{totalProductsCount > 0 ? ` (${totalProductsCount})` : ''}
         </Link>
       </div>
 
-      <div className="grid">
-        {SAMPLE_PRODUCTS.slice(0, 3).map((p) => (
-          <div className="product-card" key={p.id}>
-            <div className="product-img-wrapper">
-              <img src={p.image} alt={p.name} />
-              <span className="product-tag">{p.tag}</span>
-            </div>
-            <div className="product-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span style={{ fontSize: '12px', color: 'var(--royal-gold)', fontWeight: '600' }}>{p.category}</span>
-                <span style={{ fontSize: '13px', color: '#ffc107' }}>⭐ {p.rating}</span>
+      {featuredLoading ? (
+        <div className="notice" style={{ textAlign: 'center', marginBottom: '30px' }}>
+          ⏳ Loading fresh menu specialties from server...
+        </div>
+      ) : featuredError ? (
+        <div className="notice" style={{ textAlign: 'center', marginBottom: '30px' }}>
+          ⚠️ {featuredError}{' '}
+          <button type="button" className="button button-outline-gold" style={{ marginLeft: '10px', padding: '6px 14px', fontSize: '13px' }} onClick={loadFeaturedProducts}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <div className="grid">
+          {featuredProducts.map((p) => (
+            <div className="product-card" key={p.id}>
+              <div className="product-img-wrapper">
+                <img src={p.image} alt={p.name} onError={handleImageError} />
+                <span className="product-tag">{p.tag}</span>
               </div>
-              <h3 className="product-title">{p.name}</h3>
-              <p className="product-desc">{p.description}</p>
-              <div className="product-footer">
-                <span className="product-price">₹{p.price.toFixed(2)}</span>
-                <button className="button" style={{ padding: '8px 16px', fontSize: '13px' }} onClick={() => navigate('/products')}>
-                  Order Now
-                </button>
+              <div className="product-content">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--royal-gold)', fontWeight: '600' }}>{p.category}</span>
+                  <span style={{ fontSize: '13px', color: '#ffc107' }}>⭐ {p.rating}</span>
+                </div>
+                <h3 className="product-title">{p.name}</h3>
+                <p className="product-desc">{p.description}</p>
+                <div className="product-footer">
+                  <span className="product-price">₹{p.price.toFixed(2)}</span>
+                  <button className="button" style={{ padding: '8px 16px', fontSize: '13px' }} onClick={() => navigate('/products')}>
+                    Order Now
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -1582,29 +1536,42 @@ function Auth({ mode }) {
 function Products({ fetchCart, shopStatus }) {
   const [dbProducts, setDbProducts] = useState([]);
   const [customProducts, setCustomProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
 
-  function fetchProducts() {
+  async function fetchProducts(isInitial = false) {
+    if (isInitial) {
+      setLoading(true);
+    }
     try {
       const stored = JSON.parse(localStorage.getItem('custom_products') || '[]');
-      setCustomProducts(stored);
+      setCustomProducts(Array.isArray(stored) ? stored : []);
     } catch (e) { }
 
-    api.get('/products')
-      .then((r) => {
-        if (r.data && r.data.length > 0) setDbProducts(r.data);
-      })
-      .catch(() => { });
+    try {
+      const r = await api.get('/products');
+      if (Array.isArray(r.data)) {
+        setDbProducts(r.data);
+      }
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.userMessage || 'Unable to load menu from the server. Please retry.');
+    } finally {
+      if (isInitial) {
+        setLoading(false);
+      }
+    }
   }
 
   // Live Auto-polling for new menu additions every 3s
   useEffect(() => {
-    fetchProducts();
-    const interval = setInterval(fetchProducts, 3000);
+    fetchProducts(true);
+    const interval = setInterval(() => fetchProducts(false), 3000);
     function handleStorage(e) {
-      if (e.key === 'custom_products') fetchProducts();
+      if (e.key === 'custom_products') fetchProducts(false);
     }
     window.addEventListener('storage', handleStorage);
     return () => {
@@ -1614,51 +1581,23 @@ function Products({ fetchCart, shopStatus }) {
   }, []);
 
   const allSellerItems = [
-    ...customProducts.map((cp) => ({
-      id: cp.id,
-      name: cp.name,
-      description: cp.description || 'Authentic fresh Paan made with premium gulkand and digestive spices.',
-      price: Number(cp.price) || 50,
-      category: cp.category_name || 'Royal Meetha',
-      image: cp.image_url || '/images/meetha_paan.png',
-      tag: 'Fresh Specialty',
-      rating: 4.9
-    })),
-    ...dbProducts.map((p, idx) => ({
-      id: p.id,
-      name: p.name,
-      description: p.description || 'Authentic fresh Paan made with premium gulkand and digestive spices.',
-      price: Number(p.price) || 50,
-      category: p.category_name || 'Royal Meetha',
-      image: p.image_url || SAMPLE_PRODUCTS[idx % SAMPLE_PRODUCTS.length].image,
-      tag: 'Fresh Specialty',
-      rating: 4.9
-    }))
+    ...customProducts.map((cp) => mapApiProduct(cp)),
+    ...dbProducts.map((p) => mapApiProduct(p))
   ];
 
-  const uniqueSellerItems = [];
+  const displayProducts = [];
   const namesSeen = new Set();
   for (const item of allSellerItems) {
-    if (!namesSeen.has(item.name.toLowerCase())) {
-      namesSeen.add(item.name.toLowerCase());
-      uniqueSellerItems.push(item);
+    const key = String(item.name || '').toLowerCase();
+    if (key && !namesSeen.has(key)) {
+      namesSeen.add(key);
+      displayProducts.push(item);
     }
   }
 
-  const displayProducts = [
-    ...uniqueSellerItems,
-    ...SAMPLE_PRODUCTS.filter(sp => !namesSeen.has(sp.name.toLowerCase()))
-  ];
-
-
   const categories = [
     'All',
-    'Royal Meetha',
-    'Chocolate & Dessert',
-    'Fire & Exotic',
-    'Soft Drinks & Cold Beverages',
-    'Paan Masala & Mukhwas',
-    'Tobacco & Premium Cigars'
+    ...Array.from(new Set(displayProducts.map((p) => p.category).filter(Boolean)))
   ];
 
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -1818,6 +1757,29 @@ function Products({ fetchCart, shopStatus }) {
 
       {message && <div className="notice" style={{ marginBottom: '20px' }}>{message}</div>}
 
+      {loadError && (
+        <div className="notice" style={{ marginBottom: '20px', textAlign: 'center' }}>
+          ⚠️ {loadError}{' '}
+          <button
+            type="button"
+            className="button button-outline-gold"
+            style={{ marginLeft: '10px', padding: '6px 14px', fontSize: '13px' }}
+            onClick={() => fetchProducts(true)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading && displayProducts.length === 0 ? (
+        <div className="notice" style={{ textAlign: 'center', marginBottom: '30px' }}>
+          ⏳ Loading fresh menu from server...
+        </div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="notice" style={{ textAlign: 'center', marginBottom: '30px' }}>
+          No menu items matched your filter.
+        </div>
+      ) : (
       <div className="grid">
         {filteredProducts.map((p) => (
           <div
@@ -1830,7 +1792,7 @@ function Products({ fetchCart, shopStatus }) {
             }}
           >
             <div className="product-img-wrapper">
-              <img src={p.image} alt={p.name} />
+              <img src={p.image} alt={p.name} onError={handleImageError} />
               <span className="product-tag">{p.tag || 'Fresh'}</span>
             </div>
             <div className="product-content">
@@ -1861,6 +1823,7 @@ function Products({ fetchCart, shopStatus }) {
           </div>
         ))}
       </div>
+      )}
 
       {/* Interactive Product Detail Quick View Modal */}
       {selectedProduct && (
@@ -1873,7 +1836,7 @@ function Products({ fetchCart, shopStatus }) {
             bottom: 0,
             background: 'rgba(0,0,0,0.85)',
             display: 'flex',
-            justify: 'center',
+            justifyContent: 'center',
             alignItems: 'center',
             zIndex: 1000,
             padding: '20px'
@@ -1909,8 +1872,9 @@ function Products({ fetchCart, shopStatus }) {
 
             <div style={{ textAlign: 'center', marginBottom: '16px' }}>
               <img
-                src={modalActiveImg || selectedProduct.image_url || selectedProduct.image}
+                src={modalActiveImg || selectedProduct.image_url || selectedProduct.image || FALLBACK_PRODUCT_IMAGE}
                 alt={selectedProduct.name}
+                onError={handleImageError}
                 style={{ width: '100%', height: '220px', objectFit: 'cover', borderRadius: '12px', marginBottom: '10px', border: '2px solid var(--royal-gold)' }}
               />
 
@@ -2135,10 +2099,12 @@ function Cart({ fetchCart }) {
         if (Array.isArray(data)) dbProds = data;
       } catch (e) { }
 
-      const allProds = [
-        ...dbProds.map((p) => ({ id: p.id, name: p.name, price: Number(p.price) || 50, image_url: p.image_url || '/images/meetha_paan.png' })),
-        ...SAMPLE_PRODUCTS.map((sp) => ({ id: sp.id, name: sp.name, price: sp.price, image_url: sp.image }))
-      ];
+      const allProds = dbProds.map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: Number(p.price) || 50,
+        image_url: p.image_url || FALLBACK_PRODUCT_IMAGE
+      }));
 
       const itemMap = new Map();
       items.forEach((i) => {
@@ -3329,6 +3295,7 @@ export default function App() {
         <Route path="/seller" element={<SellerPortal />} />
         <Route path="/delivery" element={<DeliveryPortal />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="*" element={<Home shopStatus={shopStatus} />} />
       </Routes>
     </Layout>
   );
