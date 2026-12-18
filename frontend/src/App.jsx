@@ -271,13 +271,15 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Link
-                to="/products"
-                className="button button-outline-gold"
-                style={{ padding: '6px 14px', fontSize: '12px', textDecoration: 'none', borderRadius: '20px' }}
-              >
-                🛍️ Buyer Storefront
-              </Link>
+              {(!user || user.role === 'admin' || user.role === 'customer') && (
+                <Link
+                  to="/products"
+                  className="button button-outline-gold"
+                  style={{ padding: '6px 14px', fontSize: '12px', textDecoration: 'none', borderRadius: '20px' }}
+                >
+                  🛍️ Buyer Storefront
+                </Link>
+              )}
             </div>
           )}
 
@@ -1026,7 +1028,10 @@ function Auth({ mode }) {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       window.dispatchEvent(new Event('storage'));
-      navigate('/');
+      if (data.user?.role === 'seller') navigate('/seller');
+      else if (data.user?.role === 'delivery') navigate('/delivery');
+      else if (data.user?.role === 'admin') navigate('/admin');
+      else navigate('/');
     } catch (err) {
       setMessage(err.response?.data?.message || err.userMessage || 'Google authentication failed. Please use email & password.');
     } finally {
@@ -1049,7 +1054,10 @@ function Auth({ mode }) {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       window.dispatchEvent(new Event('storage'));
-      navigate('/');
+      if (data.user?.role === 'seller') navigate('/seller');
+      else if (data.user?.role === 'delivery') navigate('/delivery');
+      else if (data.user?.role === 'admin') navigate('/admin');
+      else navigate('/');
     } catch (err) {
       const defaultMsg = mode === 'login'
         ? 'Authentication failed. Please check credentials.'
@@ -1060,11 +1068,7 @@ function Auth({ mode }) {
     }
   }
 
-  const SAMPLE_GOOGLE_ACCOUNTS = [
-    { name: 'Pankaj Joshi', email: 'pankaj.joshi@gmail.com', avatar: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' },
-    { name: 'Priya Sharma', email: 'priya.sharma@gmail.com', avatar: 'https://cdn-icons-png.flaticon.com/512/4140/4140047.png' },
-    { name: 'Rahul Verma', email: 'rahul.verma@gmail.com', avatar: 'https://cdn-icons-png.flaticon.com/512/2202/2202112.png' }
-  ];
+  const SAMPLE_GOOGLE_ACCOUNTS = [];
 
   return (
     <div style={{ maxWidth: '440px', margin: '40px auto' }}>
@@ -1467,7 +1471,7 @@ function Auth({ mode }) {
                 border: 'none',
                 fontSize: '20px',
                 cursor: 'pointer',
-                color: '#aaa'
+                color: 'var(--text-muted)'
               }}
             >
               ✕
@@ -1478,11 +1482,11 @@ function Auth({ mode }) {
             </h3>
 
             {resetErr && <div className="error" style={{ marginBottom: '12px' }}>{resetErr}</div>}
-            {resetMsg && <div style={{ background: 'rgba(46,125,50,0.2)', color: '#4caf50', padding: '10px', borderRadius: '8px', marginBottom: '12px', fontSize: '13px' }}>{resetMsg}</div>}
+            {resetMsg && <div style={{ background: 'rgba(46,125,50,0.2)', color: '#2e7d32', padding: '10px', borderRadius: '8px', marginBottom: '12px', fontSize: '13px' }}>{resetMsg}</div>}
 
             {resetStep === 1 ? (
               <form onSubmit={handleSendResetOtp}>
-                <p style={{ fontSize: '13px', color: '#ccc', marginBottom: '14px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '14px' }}>
                   Enter your registered email address. We will send a 6-digit OTP verification code to reset your password.
                 </p>
                 <input
@@ -1500,7 +1504,7 @@ function Auth({ mode }) {
               </form>
             ) : (
               <form onSubmit={handleVerifyResetOtp}>
-                <p style={{ fontSize: '13px', color: '#ccc', marginBottom: '14px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '14px' }}>
                   OTP code sent to {resetEmail}. Enter the code and your new password below.
                 </p>
                 <input
@@ -2443,7 +2447,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               <div style={{ fontSize: '28px' }}>💵</div>
               <div>
-                <strong style={{ display: 'block', fontSize: '15px', color: '#fff' }}>Cash on Delivery (COD)</strong>
+                <strong style={{ display: 'block', fontSize: '15px', color: 'var(--text-main)' }}>Cash on Delivery (COD)</strong>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Pay cash to delivery rider upon drop-off in Botad</span>
               </div>
             </div>
@@ -2639,10 +2643,11 @@ function Orders() {
 
     try {
       const { data } = await api.get('/orders/my');
-      const dbOrders = data || [];
-      const combined = [...localOrders];
-      const seen = new Set(localOrders.map((o) => o.id));
-      for (const ord of dbOrders) {
+      const dbOrders = Array.isArray(data) ? data : [];
+      // Always prefer live backend orders so status updates from Seller/Delivery show in real time
+      const combined = [...dbOrders];
+      const seen = new Set(dbOrders.map((o) => o.id));
+      for (const ord of localOrders) {
         if (!seen.has(ord.id)) {
           seen.add(ord.id);
           combined.push(ord);
@@ -2752,7 +2757,7 @@ function Orders() {
 
               <OrderTimeline status={o.status} />
 
-              <div style={{ background: 'rgba(0,0,0,0.3)', padding: '14px 18px', borderRadius: '12px', fontSize: '13px', marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ background: 'rgba(20,107,58,0.07)', border: '1px solid rgba(20,107,58,0.2)', padding: '14px 18px', borderRadius: '12px', fontSize: '13px', color: 'var(--text-main)', marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>📍 <strong>Address:</strong> {o.address_line}, {o.city}, {o.state} - {o.pincode}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   {canCancel && (
@@ -3307,7 +3312,7 @@ function AdminDashboard({ user, onLogout }) {
               />
               <select
                 className="input-field"
-                style={{ background: 'var(--primary-emerald)' }}
+                style={{ background: 'var(--primary-emerald)', color: '#fff' }}
                 value={newStaff.role}
                 onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
               >
@@ -3449,6 +3454,16 @@ function Admin() {
   );
 }
 
+function BuyerOnlyRoute({ children }) {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('user') || 'null');
+  } catch (_) {}
+  if (user?.role === 'seller') return <Navigate to="/seller" replace />;
+  if (user?.role === 'delivery') return <Navigate to="/delivery" replace />;
+  return children;
+}
+
 export default function App() {
   const [cartCount, setCartCount] = useState(0);
   const [shopStatus, setShopStatus] = useState(
@@ -3525,18 +3540,18 @@ export default function App() {
   return (
     <Layout cartCount={cartCount} fetchCart={fetchCart} shopStatus={shopStatus}>
       <Routes>
-        <Route path="/" element={<Home shopStatus={shopStatus} />} />
+        <Route path="/" element={<BuyerOnlyRoute><Home shopStatus={shopStatus} /></BuyerOnlyRoute>} />
 
-        <Route path="/products" element={<Products fetchCart={fetchCart} shopStatus={shopStatus} />} />
+        <Route path="/products" element={<BuyerOnlyRoute><Products fetchCart={fetchCart} shopStatus={shopStatus} /></BuyerOnlyRoute>} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/register" element={<Auth mode="register" />} />
-        <Route path="/cart" element={<Cart fetchCart={fetchCart} />} />
-        <Route path="/checkout" element={<Checkout shopStatus={shopStatus} cart={[]} fetchCart={fetchCart} />} />
-        <Route path="/orders" element={<Orders />} />
+        <Route path="/cart" element={<BuyerOnlyRoute><Cart fetchCart={fetchCart} /></BuyerOnlyRoute>} />
+        <Route path="/checkout" element={<BuyerOnlyRoute><Checkout shopStatus={shopStatus} cart={[]} fetchCart={fetchCart} /></BuyerOnlyRoute>} />
+        <Route path="/orders" element={<BuyerOnlyRoute><Orders /></BuyerOnlyRoute>} />
         <Route path="/seller" element={<SellerPortal />} />
         <Route path="/delivery" element={<DeliveryPortal />} />
         <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<Home shopStatus={shopStatus} />} />
+        <Route path="*" element={<BuyerOnlyRoute><Home shopStatus={shopStatus} /></BuyerOnlyRoute>} />
       </Routes>
     </Layout>
   );

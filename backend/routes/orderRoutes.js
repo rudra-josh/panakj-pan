@@ -2,8 +2,8 @@ const router = require('express').Router();
 const { auth, requireRole } = require('../middleware/auth');
 const c = require('../controllers/orderController');
 
-router.post('/', auth, c.createOrder);
-router.get('/my', auth, c.myOrders);
+router.post('/', auth, requireRole('customer', 'admin'), c.createOrder);
+router.get('/my', auth, requireRole('customer', 'admin'), c.myOrders);
 
 // Portal-specific order endpoints with strict backend role verification
 router.get('/admin/all', auth, requireRole('admin'), c.allOrders);

@@ -118,7 +118,7 @@ function DeliveryDashboard({ user, onLogout }) {
               <span className="live-pulse-badge" style={{ background: '#4caf50' }}>ON DUTY</span>
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
-              Active Rider: <strong style={{ color: '#fff' }}>{user.name}</strong> ({user.email}) | Role: <strong>{user.role}</strong>
+              Active Rider: <strong style={{ color: 'var(--text-main)' }}>{user.name}</strong> ({user.email}) | Role: <strong>{user.role}</strong>
             </p>
           </div>
         </div>
@@ -213,14 +213,14 @@ function DeliveryDashboard({ user, onLogout }) {
 
                     <div>
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>DELIVERY ADDRESS:</div>
-                      <strong style={{ fontSize: '14px', color: '#fff', display: 'block' }}>
+                      <strong style={{ fontSize: '14px', color: 'var(--text-main)', display: 'block' }}>
                         📍 {o.address_line}
                       </strong>
                       <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                         {o.city}, {o.state} — {o.pincode}
                       </span>
                       {(o.assigned_delivery_name || o.delivered_by) && (
-                        <div style={{ fontSize: '12px', color: '#4caf50', marginTop: '6px' }}>
+                        <div style={{ fontSize: '12px', color: '#2e7d32', marginTop: '6px' }}>
                           Assigned Rider: <strong>{o.assigned_delivery_name || o.delivered_by}</strong>
                         </div>
                       )}
@@ -228,14 +228,14 @@ function DeliveryDashboard({ user, onLogout }) {
                   </div>
 
                   {itemsList.length > 0 && (
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 14px', borderRadius: '10px', marginBottom: '16px' }}>
+                    <div style={{ background: 'rgba(20,107,58,0.07)', border: '1px solid rgba(20,107,58,0.2)', padding: '12px 14px', borderRadius: '10px', marginBottom: '16px' }}>
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 'bold' }}>
                         PACKAGE CONTENTS ({itemsList.length}):
                       </div>
                       <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
                         {itemsList.map((item, idx) => (
-                          <div key={idx} style={{ background: 'rgba(255,255,255,0.05)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', flexShrink: 0 }}>
-                            <strong style={{ fontSize: '12px', color: '#fff' }}>
+                          <div key={idx} style={{ background: '#ffffff', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(20,107,58,0.2)', flexShrink: 0 }}>
+                            <strong style={{ fontSize: '12px', color: 'var(--text-main)' }}>
                               {item.quantity}x {item.product_name || item.name}
                             </strong>
                           </div>
@@ -245,23 +245,23 @@ function DeliveryDashboard({ user, onLogout }) {
                   )}
 
                   {isAssignedToOther ? (
-                    <div style={{ background: 'rgba(217,56,56,0.15)', border: '1px solid #d93838', padding: '10px 16px', borderRadius: '10px' }}>
-                      <span style={{ fontSize: '13px', color: '#ff8a8a', fontWeight: 'bold' }}>
+                    <div style={{ background: 'rgba(217,56,56,0.1)', border: '1px solid #d93838', padding: '10px 16px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '13px', color: '#b71c1c', fontWeight: 'bold' }}>
                         Assigned to another rider ({o.assigned_delivery_name || o.delivered_by}).
                       </span>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginTop: '14px' }}>
                       {o.payment_method === 'ONLINE_UPI' ? (
-                        <div style={{ background: 'rgba(76,175,80,0.15)', border: '1px solid #4caf50', padding: '8px 14px', borderRadius: '8px' }}>
-                          <span style={{ fontSize: '12px', color: '#4caf50', display: 'block', fontWeight: 'bold' }}>📲 PREPAID ONLINE (UPI):</span>
-                          <strong style={{ fontSize: '18px', color: '#fff' }}>₹0.00 Cash to Collect (Paid)</strong>
-                          {o.transaction_ref && <span style={{ fontSize: '11px', color: '#4caf50', display: 'block' }}>Ref: {o.transaction_ref}</span>}
+                        <div style={{ background: 'rgba(76,175,80,0.12)', border: '1px solid #4caf50', padding: '8px 14px', borderRadius: '8px' }}>
+                          <span style={{ fontSize: '12px', color: '#2e7d32', display: 'block', fontWeight: 'bold' }}>📲 PREPAID ONLINE (UPI):</span>
+                          <strong style={{ fontSize: '18px', color: 'var(--text-main)' }}>₹0.00 Cash to Collect (Paid)</strong>
+                          {o.transaction_ref && <span style={{ fontSize: '11px', color: '#2e7d32', display: 'block' }}>Ref: {o.transaction_ref}</span>}
                         </div>
                       ) : (
-                        <div style={{ background: 'rgba(217,56,56,0.15)', border: '1px solid var(--accent-red)', padding: '8px 14px', borderRadius: '8px' }}>
-                          <span style={{ fontSize: '12px', color: '#ff8a8a', display: 'block', fontWeight: 'bold' }}>💵 COD CASH TO COLLECT:</span>
-                          <strong style={{ fontSize: '20px', color: '#fff' }}>₹{Number(o.total_amount).toFixed(2)}</strong>
+                        <div style={{ background: 'rgba(217,56,56,0.1)', border: '1px solid var(--accent-red)', padding: '8px 14px', borderRadius: '8px' }}>
+                          <span style={{ fontSize: '12px', color: '#b71c1c', display: 'block', fontWeight: 'bold' }}>💵 COD CASH TO COLLECT:</span>
+                          <strong style={{ fontSize: '20px', color: 'var(--text-main)' }}>₹{Number(o.total_amount).toFixed(2)}</strong>
                         </div>
                       )}
 
@@ -313,7 +313,7 @@ function DeliveryDashboard({ user, onLogout }) {
       {/* Doorstep Online UPI Modal */}
       {selectedUpiModalOrder && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.88)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2200, padding: '16px' }} onClick={() => setSelectedUpiModalOrder(null)}>
-          <div className="card" style={{ maxWidth: '500px', width: '100%', border: '2px solid #4caf50', color: '#fff', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+          <div className="card" style={{ maxWidth: '500px', width: '100%', border: '2px solid #4caf50', color: 'var(--text-main)', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ color: '#4caf50', fontSize: '22px', marginBottom: '6px' }}>Doorstep UPI Collection</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '16px' }}>
               Order #{selectedUpiModalOrder.id} • Amount: <strong style={{ color: 'var(--royal-gold)' }}>₹{Number(selectedUpiModalOrder.total_amount).toFixed(2)}</strong>

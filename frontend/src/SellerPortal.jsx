@@ -397,12 +397,12 @@ function SellerDashboard({ user, onLogout }) {
                         <span className="live-pulse-badge" style={{ fontSize: '11px' }}>{o.status}</span>
                       </div>
 
-                      <div style={{ background: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '10px', marginBottom: '14px', border: '1px solid var(--border-color)' }}>
-                        <div style={{ fontSize: '15px', color: '#fff', marginBottom: '4px' }}>
-                          👤 <strong>BUYER:</strong> <span style={{ color: 'var(--royal-gold)', fontWeight: 'bold' }}>{o.customer_name || 'Customer'}</span>
+                      <div style={{ background: 'rgba(20,107,58,0.06)', padding: '12px', borderRadius: '10px', marginBottom: '14px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '15px', color: 'var(--text-main)', marginBottom: '4px' }}>
+                          👤 <strong>BUYER:</strong> <span style={{ color: 'var(--primary-emerald)', fontWeight: 'bold' }}>{o.customer_name || 'Customer'}</span>
                         </div>
-                        <div style={{ fontSize: '14px', color: '#fff', marginBottom: '4px' }}>
-                          📞 <strong>PHONE:</strong> {o.phone ? <a href={`tel:${o.phone}`} style={{ color: '#4caf50', fontWeight: 'bold', textDecoration: 'none' }}>{o.phone}</a> : <span style={{ color: 'var(--text-muted)' }}>Not provided</span>}
+                        <div style={{ fontSize: '14px', color: 'var(--text-main)', marginBottom: '4px' }}>
+                          📞 <strong>PHONE:</strong> {o.phone ? <a href={`tel:${o.phone}`} style={{ color: '#2e7d32', fontWeight: 'bold', textDecoration: 'none' }}>{o.phone}</a> : <span style={{ color: 'var(--text-muted)' }}>Not provided</span>}
                         </div>
                         <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                           📍 <strong>ADDRESS:</strong> {o.address_line}, {o.city}, {o.state} ({o.pincode})
@@ -418,18 +418,18 @@ function SellerDashboard({ user, onLogout }) {
                       </div>
 
                       {itemsList.length > 0 && (
-                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 14px', borderRadius: '10px', marginBottom: '16px' }}>
+                        <div style={{ background: 'rgba(20,107,58,0.07)', border: '1px solid rgba(20,107,58,0.2)', padding: '12px 14px', borderRadius: '10px', marginBottom: '16px' }}>
                           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 'bold' }}>
                             ORDERED ITEMS ({itemsList.length}):
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                             {itemsList.map((item, idx) => (
-                              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.04)', padding: '8px 10px', borderRadius: '8px' }}>
+                              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid rgba(20,107,58,0.14)', padding: '8px 10px', borderRadius: '8px' }}>
                                 <div>
-                                  <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#fff' }}>{item.product_name || item.name}</div>
+                                  <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-main)' }}>{item.product_name || item.name}</div>
                                   <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>₹{Number(item.price).toFixed(2)} each</div>
                                 </div>
-                                <strong style={{ fontSize: '14px', color: 'var(--royal-gold)' }}>x{item.quantity}</strong>
+                                <strong style={{ fontSize: '14px', color: 'var(--primary-emerald)' }}>x{item.quantity}</strong>
                               </div>
                             ))}
                           </div>
@@ -445,7 +445,7 @@ function SellerDashboard({ user, onLogout }) {
                           </label>
                           <select
                             className="input-field"
-                            style={{ marginBottom: 0, padding: '8px', background: 'var(--primary-emerald)' }}
+                            style={{ marginBottom: 0, padding: '8px', background: 'var(--primary-emerald)', color: '#fff' }}
                             value={selectedRiders[o.id] ?? (o.assigned_delivery_id || '')}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -558,15 +558,15 @@ function SellerDashboard({ user, onLogout }) {
                       </button>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '10px', background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }} className="seller-grid-2col">
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '10px', background: 'rgba(20,107,58,0.06)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(20,107,58,0.16)' }} className="seller-grid-2col">
                       <div>
                         <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>CUSTOMER:</div>
-                        <strong style={{ fontSize: '14px', color: '#fff' }}>👤 {o.customer_name || 'Customer'}</strong><br />
-                        <span style={{ fontSize: '13px' }}>📞 {o.phone || 'Not provided'}</span>
+                        <strong style={{ fontSize: '14px', color: 'var(--text-main)' }}>👤 {o.customer_name || 'Customer'}</strong><br />
+                        <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>📞 {o.phone || 'Not provided'}</span>
                       </div>
                       <div>
                         <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>DELIVERY ADDRESS:</div>
-                        <span style={{ fontSize: '13px', color: '#fff' }}>📍 {o.address_line}, {o.city}, {o.state} ({o.pincode})</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>📍 {o.address_line}, {o.city}, {o.state} ({o.pincode})</span>
                       </div>
                     </div>
 
@@ -721,7 +721,7 @@ function SellerDashboard({ user, onLogout }) {
                 />
                 <select
                   className="input-field"
-                  style={{ marginBottom: 0, background: 'var(--primary-emerald)' }}
+                  style={{ marginBottom: 0, background: 'var(--primary-emerald)', color: '#fff' }}
                   value={newProduct.category_id}
                   onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}
                 >
