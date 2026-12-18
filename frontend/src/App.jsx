@@ -1099,7 +1099,7 @@ function Auth({ mode }) {
           </div>
         )}
 
-        <form onSubmit={submit}>
+        <form onSubmit={submit} autoComplete="off">
           {mode === 'register' ? (
             regStep === 1 ? (
               <>
@@ -2280,12 +2280,12 @@ function Cart({ fetchCart }) {
 function Checkout({ shopStatus, cart = [], fetchCart }) {
   const userObj = JSON.parse(localStorage.getItem('user') || '{}');
   const [form, setForm] = useState({
-    customer_name: userObj.name || '',
-    phone: userObj.phone || '',
+    customer_name: '',
+    phone: '',
     address_line: '',
-    city: 'Botad',
-    state: 'Gujarat',
-    pincode: '364710'
+    city: '',
+    state: '',
+    pincode: ''
   });
   const [paymentMethod, setPaymentMethod] = useState('COD'); // 'COD' or 'ONLINE_UPI'
   const [onlinePaidConfirmed, setOnlinePaidConfirmed] = useState(true);
@@ -2456,7 +2456,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
           </div>
         </div>
 
-        <form onSubmit={submit}>
+        <form onSubmit={submit} autoComplete="off">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '14px' }} className="seller-grid-2col">
             <div>
               <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Buyer Full Name</label>
