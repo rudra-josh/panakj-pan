@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 const generateToken = require('../utils/token');
@@ -58,17 +59,20 @@ async function sendRegisterOtp(req, res) {
       return res.status(409).json({ message: 'Email is already registered. Please sign in.' });
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
     registerOtps.set(cleanEmail, { otp, expires });
 
-    res.json({ message: 'Verification OTP sent to your email address.' });
-
-    // Send email in background
-    sendVerificationOtpEmail(cleanEmail, otp, name || '').catch(err => {
-      console.error('[REGISTRATION OTP EMAIL ERROR]', err.message);
-    });
+    try {
+      await sendVerificationOtpEmail(cleanEmail, otp, name || '');
+      res.json({ message: 'Verification OTP sent to your email address.' });
+    } catch (mailErr) {
+      registerOtps.delete(cleanEmail);
+      res.status(502).json({
+        message: 'Failed to send OTP email. Please verify SMTP settings on the server and try again.'
+      });
+    }
   } catch (err) {
     res.status(500).json({ message: formatError(err) });
   }
@@ -341,37 +345,31 @@ async function forgotPassword(req, res) {
     const { email } = req.body;
     if (!email || !email.trim()) return res.status(400).json({ message: 'Email address is required' });
 
-    const cleanEmail = email.trim();
-    if (cleanEmail.toLowerCase() === 'rudra') {
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail === 'rudra') {
       return res.status(403).json({ message: 'Password reset is disabled for the primary admin account.' });
     }
-    let [rows] = await pool.query('SELECT * FROM users WHERE email=?', [cleanEmail]);
+    const [rows] = await pool.query('SELECT * FROM users WHERE email=?', [cleanEmail]);
     
     if (!rows.length) {
-      // Auto-create user account if missing so user can set/reset password seamlessly
-      const defaultName = cleanEmail.split('@')[0];
-      const tempHash = await bcrypt.hash(`temp_${Date.now()}`, 10);
-      await pool.query(
-        'INSERT INTO users (name, email, password, phone, role) VALUES (?, ?, ?, ?, ?)',
-        [defaultName, cleanEmail, tempHash, null, 'customer']
-      );
+      return res.status(404).json({ message: 'No account found with this email address.' });
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const expires = new Date(Date.now() + 15 * 60 * 1000);
 
     await pool.query('UPDATE users SET reset_otp=?, reset_otp_expires=? WHERE email=?', [otp, expires, cleanEmail]);
-    
-    // Send response immediately so client doesn't time out
-    res.json({ message: 'Password reset verification code (OTP) sent to your email address.' });
 
-    // Trigger Firebase sync and email delivery asynchronously in background
-    Promise.all([
-      syncUserToFirebase(cleanEmail),
-      sendResetPasswordEmail(cleanEmail, otp)
-    ]).catch(err => {
-      console.error('[BACKGROUND TASK ERROR]', err.message);
-    });
+    try {
+      await sendResetPasswordEmail(cleanEmail, otp);
+      res.json({ message: 'Password reset verification code (OTP) sent to your email address.' });
+      syncUserToFirebase(cleanEmail).catch(() => {});
+    } catch (mailErr) {
+      await pool.query('UPDATE users SET reset_otp=NULL, reset_otp_expires=NULL WHERE email=?', [cleanEmail]);
+      res.status(502).json({
+        message: 'Failed to send password reset email. Please verify SMTP settings on the server and try again.'
+      });
+    }
   } catch (err) {
     res.status(500).json({ message: formatError(err) });
   }
@@ -388,7 +386,8 @@ async function resetPassword(req, res) {
       return res.status(400).json({ message: 'New password must be at least 6 characters long' });
     }
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE email=?', [email.trim()]);
+    const cleanEmail = email.trim().toLowerCase();
+    const [rows] = await pool.query('SELECT * FROM users WHERE email=?', [cleanEmail]);
     if (!rows.length) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -403,10 +402,10 @@ async function resetPassword(req, res) {
     }
 
     const hashed = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password=?, reset_otp=NULL, reset_otp_expires=NULL WHERE email=?', [hashed, email.trim()]);
+    await pool.query('UPDATE users SET password=?, reset_otp=NULL, reset_otp_expires=NULL WHERE email=?', [hashed, cleanEmail]);
 
     // Update Firebase Firestore
-    await syncUserToFirebase(email.trim());
+    await syncUserToFirebase(cleanEmail);
 
     res.json({ message: 'Password updated successfully! You can now log in.' });
   } catch (err) {

@@ -4,42 +4,30 @@ function getTransporter() {
   const user = (process.env.SMTP_USER || '').trim();
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '').trim();
 
-  if (user && pass) {
-    const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-    const isGmail = host.includes('gmail');
+  if (!user || !pass) {
+    throw new Error('SMTP_USER or SMTP_PASS is not configured on the server.');
+  }
 
-    if (isGmail) {
-      return nodemailer.createTransport({
-        service: 'gmail',
-        auth: { user, pass }
-      });
-    }
+  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const isGmail = host.toLowerCase().includes('gmail');
 
-    const port = Number(process.env.SMTP_PORT) || 587;
-    const secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === 'true' : (port === 465);
-
+  if (isGmail) {
     return nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-      tls: { rejectUnauthorized: false }
+      service: 'gmail',
+      auth: { user, pass }
     });
   }
 
-  // Console logging transport for local dev & testing
-  return {
-    sendMail: async (options) => {
-      console.log('\n==================================================');
-      console.log('📧 [EMAIL SENT SIMULATION]');
-      console.log(`TO: ${options.to}`);
-      console.log(`SUBJECT: ${options.subject}`);
-      console.log('BODY:');
-      console.log(options.text || options.html);
-      console.log('==================================================\n');
-      return { messageId: 'simulated_' + Date.now() };
-    }
-  };
+  const port = Number(process.env.SMTP_PORT) || 587;
+  const secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === 'true' : (port === 465);
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+    tls: { rejectUnauthorized: false }
+  });
 }
 
 async function sendResetPasswordEmail(toEmail, otpCode) {
@@ -68,16 +56,11 @@ async function sendResetPasswordEmail(toEmail, otpCode) {
 
   try {
     const info = await transporter.sendMail(mailOptions);
-    console.log(`\x1b[32m%s\x1b[0m`, `📧 [EMAIL SUCCESS] Reset OTP (${otpCode}) successfully delivered to inbox: ${toEmail}`);
+    console.log('\x1b[32m%s\x1b[0m', `📧 [EMAIL SUCCESS] Reset OTP delivered to: ${toEmail}`);
     return info;
   } catch (smtpErr) {
-    console.warn('\x1b[33m%s\x1b[0m', `[EMAIL WARNING] SMTP delivery failed (${smtpErr.message}). Falling back to Console OTP Output.`);
-    console.log('\n==================================================');
-    console.log('📧 [EMAIL OTP CODE]');
-    console.log(`TO: ${toEmail}`);
-    console.log(`VERIFICATION OTP: ${otpCode}`);
-    console.log('==================================================\n');
-    return { messageId: 'fallback_' + Date.now() };
+    console.error('[EMAIL ERROR] Reset OTP SMTP delivery failed:', smtpErr.message);
+    throw smtpErr;
   }
 }
 
@@ -108,16 +91,11 @@ async function sendVerificationOtpEmail(toEmail, otpCode, name = '') {
 
   try {
     const info = await transporter.sendMail(mailOptions);
-    console.log(`\x1b[32m%s\x1b[0m`, `📧 [EMAIL SUCCESS] Registration OTP (${otpCode}) successfully delivered to inbox: ${toEmail}`);
+    console.log('\x1b[32m%s\x1b[0m', `📧 [EMAIL SUCCESS] Registration OTP delivered to: ${toEmail}`);
     return info;
   } catch (smtpErr) {
-    console.warn('\x1b[33m%s\x1b[0m', `[EMAIL WARNING] SMTP delivery failed (${smtpErr.message}). Falling back to Console OTP Output.`);
-    console.log('\n==================================================');
-    console.log('📧 [REGISTRATION VERIFICATION OTP CODE]');
-    console.log(`TO: ${toEmail}`);
-    console.log(`VERIFICATION OTP: ${otpCode}`);
-    console.log('==================================================\n');
-    return { messageId: 'fallback_' + Date.now() };
+    console.error('[EMAIL ERROR] Registration OTP SMTP delivery failed:', smtpErr.message);
+    throw smtpErr;
   }
 }
 
