@@ -677,7 +677,7 @@ function SellerDashboard({ user, onLogout }) {
           {showAddForm && (
             <form
               onSubmit={addSellerProduct}
-              style={{ background: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '14px', marginBottom: '24px', border: '1px solid var(--royal-gold)' }}
+              style={{ background: '#F7FAF8', padding: '20px', borderRadius: '14px', marginBottom: '24px', border: '1.5px solid var(--royal-gold)' }}
             >
               <h3 style={{ fontSize: '18px', color: 'var(--royal-gold)', marginBottom: '14px' }}>Add New Product</h3>
               <div className="seller-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '12px' }}>
@@ -779,7 +779,7 @@ function SellerDashboard({ user, onLogout }) {
               {products.map((p) => {
                 const isAvailable = p.is_available === 1 || p.is_available === true;
                 return (
-                  <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'rgba(0,0,0,0.2)', borderRadius: '12px', flexWrap: 'wrap', gap: '12px' }}>
+                  <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#F7FAF8', border: '1px solid rgba(20,107,58,0.16)', borderRadius: '12px', flexWrap: 'wrap', gap: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                       <img src={p.image_url || '/images/meetha_paan.png'} alt={p.name} style={{ width: '50px', height: '50px', borderRadius: '10px', objectFit: 'cover' }} />
                       <div>

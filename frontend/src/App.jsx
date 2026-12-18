@@ -362,7 +362,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               {/* App 1: Buyer App */}
               <Link
                 to="/products"
-                style={{ textDecoration: 'none', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
+                style={{ textDecoration: 'none', background: '#F7FAF8', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                 onClick={() => setShowAppSwitcher(false)}
               >
                 <div style={{ fontSize: '32px', background: 'rgba(229,193,88,0.15)', width: '54px', height: '54px', borderRadius: '12px', display: 'grid', placeItems: 'center' }}>🛍️</div>
@@ -376,7 +376,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               {/* App 2: Seller KDS App (Staff Only) */}
               {(user?.role === 'seller' || user?.role === 'admin') && (
                 <div
-                  style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid #4caf50', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
+                  style={{ cursor: 'pointer', background: '#F7FAF8', border: '1px solid #4caf50', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                   onClick={() => {
                     setShowAppSwitcher(false);
                     navigate('/seller');
@@ -394,7 +394,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               {/* App 3: Delivery Partner App (Staff Only) */}
               {(user?.role === 'delivery' || user?.role === 'admin') && (
                 <div
-                  style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid #ff9800', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
+                  style={{ cursor: 'pointer', background: '#F7FAF8', border: '1px solid #ff9800', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                   onClick={() => {
                     setShowAppSwitcher(false);
                     navigate('/delivery');
@@ -412,7 +412,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               {/* App 4: Admin Control Center (Admin Only) */}
               {user?.role === 'admin' && (
                 <div
-                  style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--royal-gold)', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
+                  style={{ cursor: 'pointer', background: '#F7FAF8', border: '1px solid var(--royal-gold)', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                   onClick={() => {
                     setShowAppSwitcher(false);
                     navigate('/admin');

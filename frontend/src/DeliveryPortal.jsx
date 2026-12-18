@@ -171,7 +171,7 @@ function DeliveryDashboard({ user, onLogout }) {
                 user.role !== 'admin';
 
               return (
-                <div key={o.id} style={{ background: 'rgba(0,0,0,0.3)', border: '2px solid var(--royal-gold)', borderRadius: '14px', padding: '20px' }}>
+                <div key={o.id} style={{ background: '#F7FAF8', border: '2px solid var(--royal-gold)', borderRadius: '14px', padding: '20px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--royal-gold)' }}>Order #{o.id}</span>
@@ -373,7 +373,7 @@ function DeliveryDashboard({ user, onLogout }) {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {completedDeliveries.map((o) => (
-              <div key={o.id} style={{ padding: '14px 16px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
+              <div key={o.id} style={{ padding: '14px 16px', background: '#F7FAF8', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                   <strong style={{ color: 'var(--royal-gold)' }}>Order #{o.id}</strong>
                   <span style={{ color: '#4caf50', fontSize: '12px', fontWeight: 'bold' }}>✓ DELIVERED</span>
