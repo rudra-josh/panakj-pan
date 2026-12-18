@@ -912,7 +912,6 @@ function Auth({ mode }) {
   const [regStep, setRegStep] = useState(1);
   const [regOtp, setRegOtp] = useState('');
   const [regMsg, setRegMsg] = useState('');
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetOtp, setResetOtp] = useState('');
@@ -922,28 +921,12 @@ function Auth({ mode }) {
   const [resetErr, setResetErr] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
 
-  const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
-
   useEffect(() => {
     setMessage('');
     setRegStep(1);
     setRegOtp('');
     setRegMsg('');
-    if (googleClientId && window.google?.accounts?.id) {
-      try {
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: (response) => {
-            if (response?.credential) {
-              handleGoogleLogin(null, null, response.credential);
-            }
-          }
-        });
-      } catch (e) {
-        console.warn('GIS Init warning:', e);
-      }
-    }
-  }, [mode, googleClientId]);
+  }, [mode]);
 
   async function handleSendRegisterOtp(e) {
     if (e) e.preventDefault();
@@ -1020,27 +1003,6 @@ function Auth({ mode }) {
     }
   }
 
-  async function handleGoogleLogin(name, email, credential) {
-    setLoading(true);
-    setMessage('');
-    setShowGoogleModal(false);
-    try {
-      const payload = credential ? { credential } : { name, email };
-      const { data } = await api.post('/auth/google', payload);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      window.dispatchEvent(new Event('storage'));
-      if (data.user?.role === 'seller') navigate('/seller');
-      else if (data.user?.role === 'delivery') navigate('/delivery');
-      else if (data.user?.role === 'admin') navigate('/admin');
-      else navigate('/');
-    } catch (err) {
-      setMessage(err.response?.data?.message || err.userMessage || 'Google authentication failed. Please use email & password.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function submit(e) {
     e.preventDefault();
     if (mode === 'register' && regStep === 1) {
@@ -1069,8 +1031,6 @@ function Auth({ mode }) {
       setLoading(false);
     }
   }
-
-  const SAMPLE_GOOGLE_ACCOUNTS = [];
 
   return (
     <div style={{ maxWidth: '440px', margin: '40px auto' }}>
@@ -1230,36 +1190,6 @@ function Auth({ mode }) {
           )}
         </form>
 
-        {googleClientId && (
-          <>
-            <div className="auth-divider">
-              <span>OR</span>
-            </div>
-
-            {/* Google Login Button */}
-            <button
-              type="button"
-              className="google-btn"
-              onClick={() => {
-                if (window.google?.accounts?.id) {
-                  try {
-                    window.google.accounts.id.prompt();
-                  } catch (e) { }
-                }
-              }}
-              disabled={loading}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-              </svg>
-              <span>{mode === 'login' ? 'Sign in with Google' : 'Continue with Google'}</span>
-            </button>
-          </>
-        )}
-
         {message && <div className="error" style={{ marginTop: '14px' }}>{message}</div>}
 
         <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -1271,177 +1201,6 @@ function Auth({ mode }) {
         </div>
       </div>
 
-
-      {/* Google Account Selection Modal */}
-      {showGoogleModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-          zIndex: 2000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px'
-        }}>
-          <div style={{
-            background: '#ffffff',
-            color: '#202124',
-            borderRadius: '20px',
-            maxWidth: '400px',
-            width: '100%',
-            padding: '28px 24px',
-            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.5)',
-            position: 'relative'
-          }}>
-            <button
-              onClick={() => setShowGoogleModal(false)}
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                background: 'none',
-                border: 'none',
-                fontSize: '20px',
-                cursor: 'pointer',
-                color: '#5f6368'
-              }}
-            >
-              ✕
-            </button>
-
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style={{ marginBottom: '8px' }}>
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-              </svg>
-              <h3 style={{ fontSize: '20px', fontWeight: '600', color: '#202124', margin: '4px 0' }}>Choose a Google Account</h3>
-              <p style={{ fontSize: '13px', color: '#5f6368' }}>to continue to Pankaj Paan Parlour</p>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {SAMPLE_GOOGLE_ACCOUNTS.map((acc, i) => (
-                <div
-                  key={i}
-                  onClick={() => handleGoogleLogin(acc.name, acc.email)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '14px',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid #e0e0e0',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    background: '#fff'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#f5f5f5'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = '#fff'}
-                >
-                  <img
-                    src={acc.avatar}
-                    alt={acc.name}
-                    style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                  <div style={{ flex: 1, overflow: 'hidden' }}>
-                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#202124' }}>{acc.name}</div>
-                    <div style={{ fontSize: '12px', color: '#5f6368', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{acc.email}</div>
-                  </div>
-                </div>
-              ))}
-
-              {!showCustomEmailInput ? (
-                <button
-                  type="button"
-                  onClick={() => setShowCustomEmailInput(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    border: '1px dashed #4285f4',
-                    background: '#e8f0fe',
-                    color: '#1a73e8',
-                    fontWeight: '600',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    justifyContent: 'center',
-                    marginTop: '4px'
-                  }}
-                >
-                  <span>➕ Use another Google account</span>
-                </button>
-              ) : (
-                <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #eee' }}>
-                  <input
-                    type="text"
-                    placeholder="Your Name (e.g. Amit Kumar)"
-                    value={customGoogleName}
-                    onChange={(e) => setCustomGoogleName(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #ccc',
-                      marginBottom: '8px',
-                      fontSize: '14px',
-                      color: '#000',
-                      background: '#fff'
-                    }}
-                  />
-                  <input
-                    type="email"
-                    placeholder="Google Email (e.g. amit@gmail.com)"
-                    value={customGoogleEmail}
-                    onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #ccc',
-                      marginBottom: '10px',
-                      fontSize: '14px',
-                      color: '#000',
-                      background: '#fff'
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!customGoogleEmail) return alert('Please enter your Google Email');
-                      handleGoogleLogin(customGoogleName || customGoogleEmail.split('@')[0], customGoogleEmail);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      background: '#1a73e8',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      fontSize: '14px'
-                    }}
-                  >
-                    Continue with this Google Email
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <p style={{ fontSize: '11px', color: '#70757a', textAlign: 'center', marginTop: '20px' }}>
-              To continue, Google will share your name, email address, and profile picture with Pankaj Paan Parlour.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Password Reset Modal */}
       {showResetModal && (
