@@ -2292,8 +2292,70 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
   const [transactionRef, setTransactionRef] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationMsg, setLocationMsg] = useState('');
   const [checkoutItems, setCheckoutItems] = useState([]);
   const navigate = useNavigate();
+
+  async function handleUseLiveLocation() {
+    if (!navigator.geolocation) {
+      setLocationMsg('❌ Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocating(true);
+    setLocationMsg('📡 Detecting your live GPS location...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+            { headers: { Accept: 'application/json' } }
+          );
+          const data = await res.json();
+          const addr = data?.address || {};
+          const parts = [
+            addr.house_number,
+            addr.road || addr.pedestrian || addr.street,
+            addr.neighbourhood || addr.suburb || addr.hamlet || addr.residential
+          ].filter(Boolean);
+          const streetLine = parts.length
+            ? parts.join(', ')
+            : (data?.display_name ? data.display_name.split(',').slice(0, 3).join(',').trim() : `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+
+          const detectedCity = addr.city || addr.town || addr.village || addr.state_district || addr.county || '';
+          const detectedState = addr.state || '';
+          const detectedPin = (addr.postcode || '').replace(/\s+/g, '');
+
+          setForm((prev) => ({
+            ...prev,
+            address_line: streetLine,
+            city: detectedCity || prev.city,
+            state: detectedState || prev.state,
+            pincode: detectedPin || prev.pincode
+          }));
+          setLocationMsg('✅ Live address filled! Please verify your flat/house number and PIN code.');
+        } catch (err) {
+          setForm((prev) => ({
+            ...prev,
+            address_line: prev.address_line || `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
+          }));
+          setLocationMsg('⚠️ Got GPS coordinates, but could not fetch street name. Please enter address manually.');
+        } finally {
+          setLocating(false);
+        }
+      },
+      (err) => {
+        setLocating(false);
+        if (err.code === 1) {
+          setLocationMsg('❌ Location permission denied. Please allow location access in your browser.');
+        } else {
+          setLocationMsg('❌ Could not get live location. Please enter your address manually.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
 
   async function getCartItems() {
     let guestItems = [];
@@ -2463,6 +2525,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
               <input
                 className="input-field"
                 placeholder="e.g. Ramesh Patel"
+                autoComplete="new-password"
                 required
                 value={form.customer_name}
                 onChange={(e) => setForm({ ...form, customer_name: e.target.value })}
@@ -2473,6 +2536,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
               <input
                 className="input-field"
                 placeholder="e.g. 9876543210"
+                autoComplete="new-password"
                 required
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -2480,10 +2544,27 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
             </div>
           </div>
 
-          <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Street Address / Flat No.</label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+            <label style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Street Address / Flat No.</label>
+            <button
+              type="button"
+              className="button button-outline-gold"
+              style={{ padding: '6px 12px', fontSize: '12px' }}
+              onClick={handleUseLiveLocation}
+              disabled={locating}
+            >
+              {locating ? '📡 Detecting Location...' : '📍 Use Live Location (Auto-Fill Address)'}
+            </button>
+          </div>
+          {locationMsg && (
+            <div style={{ fontSize: '12px', marginBottom: '10px', padding: '8px 12px', borderRadius: '8px', background: locationMsg.startsWith('✅') ? 'rgba(76,175,80,0.12)' : 'rgba(212,175,55,0.12)', color: locationMsg.startsWith('✅') ? '#1b5e20' : 'var(--text-main)', border: '1px solid var(--border-color)' }}>
+              {locationMsg}
+            </div>
+          )}
           <input
             className="input-field"
             placeholder="e.g. 102, Shivalik Heights, Main Road"
+            autoComplete="new-password"
             required
             value={form.address_line}
             onChange={(e) => setForm({ ...form, address_line: e.target.value })}
@@ -2494,21 +2575,19 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
               <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>City</label>
               <input
                 className="input-field"
-                readOnly
-                value="Botad"
-                style={{
-                  background: 'rgba(76,175,80,0.15)',
-                  color: '#4caf50',
-                  borderColor: '#4caf50',
-                  fontWeight: 'bold',
-                  cursor: 'not-allowed'
-                }}
+                placeholder="e.g. Botad"
+                autoComplete="new-password"
+                required
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
               />
             </div>
             <div>
               <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>PIN Code</label>
               <input
                 className="input-field"
+                placeholder="e.g. 364710"
+                autoComplete="new-password"
                 required
                 value={form.pincode}
                 style={{
@@ -2517,7 +2596,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
                 }}
                 onChange={(e) => setForm({ ...form, pincode: e.target.value })}
               />
-              <span style={{ fontSize: '11px', color: form.pincode.trim() === '364710' ? '#4caf50' : '#ff4d4d', fontWeight: 'bold', display: 'block', marginTop: '2px' }}>
+              <span style={{ fontSize: '11px', color: form.pincode.trim() === '364710' ? '#2e7d32' : '#c62828', fontWeight: 'bold', display: 'block', marginTop: '2px' }}>
                 {form.pincode.trim() === '364710' ? '✓ Express Delivery Available (364710)' : '❌ Delivery NOT Available in this PIN code (Botad 364710 Only)'}
               </span>
             </div>
@@ -2526,6 +2605,8 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
           <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>State</label>
           <input
             className="input-field"
+            placeholder="e.g. Gujarat"
+            autoComplete="new-password"
             required
             value={form.state}
             onChange={(e) => setForm({ ...form, state: e.target.value })}
