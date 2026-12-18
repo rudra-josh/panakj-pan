@@ -69,8 +69,9 @@ async function sendRegisterOtp(req, res) {
       res.json({ message: 'Verification OTP sent to your email address.' });
     } catch (mailErr) {
       registerOtps.delete(cleanEmail);
+      const reason = mailErr.code || mailErr.message || 'SMTP error';
       res.status(502).json({
-        message: 'Failed to send OTP email. Please verify SMTP settings on the server and try again.'
+        message: `Failed to send OTP email (${reason}). Please verify SMTP settings on the server and try again.`
       });
     }
   } catch (err) {
@@ -366,8 +367,9 @@ async function forgotPassword(req, res) {
       syncUserToFirebase(cleanEmail).catch(() => {});
     } catch (mailErr) {
       await pool.query('UPDATE users SET reset_otp=NULL, reset_otp_expires=NULL WHERE email=?', [cleanEmail]);
+      const reason = mailErr.code || mailErr.message || 'SMTP error';
       res.status(502).json({
-        message: 'Failed to send password reset email. Please verify SMTP settings on the server and try again.'
+        message: `Failed to send password reset email (${reason}). Please verify SMTP settings on the server and try again.`
       });
     }
   } catch (err) {

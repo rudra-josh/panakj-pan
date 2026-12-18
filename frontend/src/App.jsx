@@ -1106,6 +1106,7 @@ function Auth({ mode }) {
                 <input
                   className="input-field"
                   placeholder="Full Name"
+                  autoComplete="new-password"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -1113,6 +1114,7 @@ function Auth({ mode }) {
                 <input
                   className="input-field"
                   placeholder="Phone Number (e.g. 9904266899)"
+                  autoComplete="new-password"
                   required
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -1121,6 +1123,7 @@ function Auth({ mode }) {
                   className="input-field"
                   type="email"
                   placeholder="Email Address"
+                  autoComplete="new-password"
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -1129,6 +1132,7 @@ function Auth({ mode }) {
                   className="input-field"
                   type="password"
                   placeholder="Password (min 6 chars)"
+                  autoComplete="new-password"
                   required
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}

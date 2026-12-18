@@ -10,22 +10,18 @@ function getTransporter() {
 
   const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const isGmail = host.toLowerCase().includes('gmail');
-
-  if (isGmail) {
-    return nodemailer.createTransport({
-      service: 'gmail',
-      auth: { user, pass }
-    });
-  }
-
-  const port = Number(process.env.SMTP_PORT) || 587;
+  const resolvedHost = isGmail ? 'smtp.gmail.com' : host;
+  const port = Number(process.env.SMTP_PORT) || (isGmail ? 465 : 587);
   const secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === 'true' : (port === 465);
 
   return nodemailer.createTransport({
-    host,
+    host: resolvedHost,
     port,
     secure,
     auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     tls: { rejectUnauthorized: false }
   });
 }
