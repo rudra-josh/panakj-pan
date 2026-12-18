@@ -1,15 +1,27 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const pool = require('./config/db');
 
 const app = express();
 
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: '*',
+  origin: (origin, callback) => {
+    if (!origin || !allowedOrigins.length || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+  credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 app.get('/', (req, res) => res.json({ message: 'Paan Parlour API is running' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', message: 'Paan Parlour API is healthy' }));
@@ -24,14 +36,17 @@ const { syncAllDataToFirebase } = require('./utils/syncToFirebase');
 
 const PORT = process.env.PORT || 5000;
 
+pool.ensureSchemaAndSeed().catch((err) => {
+  console.warn('[STARTUP DB INIT WARNING]', err.message);
+});
+
 app.listen(PORT, () => {
   console.log(`Paan Parlour API running on http://localhost:${PORT}`);
-  
+
   // Trigger initial Firebase data sync 2 seconds after server start
   setTimeout(() => {
-    syncAllDataToFirebase().catch(err => {
+    syncAllDataToFirebase().catch((err) => {
       console.error('Initial Firebase sync failed:', err.message);
     });
   }, 2000);
 });
-

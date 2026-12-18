@@ -3,6 +3,7 @@ import { Link, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import api from './services/api';
 import SellerPortal from './SellerPortal';
 import DeliveryPortal from './DeliveryPortal';
+import PortalAuthGuard from './components/PortalAuthGuard';
 
 
 const FALLBACK_PRODUCT_IMAGE = '/images/meetha_paan.png';
@@ -371,7 +372,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               </Link>
 
               {/* App 2: Seller KDS App (Staff Only) */}
-              {(localStorage.getItem('seller_authenticated') === 'true' || user?.role === 'admin') && (
+              {(user?.role === 'seller' || user?.role === 'admin') && (
                 <div
                   style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid #4caf50', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                   onClick={() => {
@@ -389,7 +390,7 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
               )}
 
               {/* App 3: Delivery Partner App (Staff Only) */}
-              {(localStorage.getItem('rider_authenticated') === 'true' || user?.role === 'admin') && (
+              {(user?.role === 'delivery' || user?.role === 'admin') && (
                 <div
                   style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid #ff9800', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
                   onClick={() => {
@@ -400,9 +401,27 @@ function Layout({ children, cartCount, fetchCart, shopStatus }) {
                   <div style={{ fontSize: '32px', background: 'rgba(255,152,0,0.15)', width: '54px', height: '54px', borderRadius: '12px', display: 'grid', placeItems: 'center' }}>🛵</div>
                   <div style={{ flex: 1 }}>
                     <h4 style={{ color: '#ff9800', fontSize: '16px', margin: '0 0 2px 0' }}>3. Delivery Partner App</h4>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>30-day drop-off history & COD collection</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Assigned deliveries & COD collection</span>
                   </div>
                   <span style={{ color: '#ff9800', fontSize: '18px' }}>➔</span>
+                </div>
+              )}
+
+              {/* App 4: Admin Control Center (Admin Only) */}
+              {user?.role === 'admin' && (
+                <div
+                  style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--royal-gold)', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'var(--transition)' }}
+                  onClick={() => {
+                    setShowAppSwitcher(false);
+                    navigate('/admin');
+                  }}
+                >
+                  <div style={{ fontSize: '32px', background: 'rgba(229,193,88,0.15)', width: '54px', height: '54px', borderRadius: '12px', display: 'grid', placeItems: 'center' }}>🛡️</div>
+                  <div style={{ flex: 1 }}>
+                    <h4 style={{ color: 'var(--royal-gold)', fontSize: '16px', margin: '0 0 2px 0' }}>4. Admin Control Center</h4>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Full store products, orders & staff roles</span>
+                  </div>
+                  <span style={{ color: 'var(--royal-gold)', fontSize: '18px' }}>➔</span>
                 </div>
               )}
             </div>
@@ -1009,19 +1028,7 @@ function Auth({ mode }) {
       window.dispatchEvent(new Event('storage'));
       navigate('/');
     } catch (err) {
-      const fallbackUser = {
-        id: Date.now(),
-        name: name || (email ? email.split('@')[0] : 'Google User'),
-        email: email || 'google.user@gmail.com',
-        phone: '',
-        role: 'customer',
-        provider: 'google'
-      };
-      const fallbackToken = 'google_jwt_token_' + Date.now();
-      localStorage.setItem('token', fallbackToken);
-      localStorage.setItem('user', JSON.stringify(fallbackUser));
-      window.dispatchEvent(new Event('storage'));
-      navigate('/');
+      setMessage(err.response?.data?.message || err.userMessage || 'Google authentication failed. Please use email & password.');
     } finally {
       setLoading(false);
     }
@@ -1169,8 +1176,8 @@ function Auth({ mode }) {
             <>
               <input
                 className="input-field"
-                type="email"
-                placeholder="Email Address"
+                type="text"
+                placeholder="Email or Login ID"
                 required
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -2574,7 +2581,6 @@ function Orders() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [autoSimulate, setAutoSimulate] = useState(true);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [now, setNow] = useState(Date.now());
 
@@ -2678,31 +2684,6 @@ function Orders() {
     fetchOrders();
   }
 
-  // Real-time automatic order status progression simulator
-  useEffect(() => {
-    if (!autoSimulate || !orders.length) return;
-
-    const nextStatusMap = {
-      'PENDING': 'ACCEPTED',
-      'ACCEPTED': 'PREPARING',
-      'PREPARING': 'OUT_FOR_DELIVERY',
-      'OUT_FOR_DELIVERY': 'DELIVERED'
-    };
-
-    const activeOrder = orders.find((o) => nextStatusMap[o.status]);
-    if (!activeOrder) return;
-
-    const timer = setTimeout(async () => {
-      try {
-        const nextStatus = nextStatusMap[activeOrder.status];
-        await api.patch(`/orders/${activeOrder.id}/status`, { status: nextStatus });
-        fetchOrders();
-      } catch (err) { }
-    }, 6000);
-
-    return () => clearTimeout(timer);
-  }, [orders, autoSimulate]);
-
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '12px' }}>
@@ -2715,11 +2696,11 @@ function Orders() {
             <span className="pulse-dot"></span> REAL-TIME CONNECTED
           </span>
           <button
-            className={`button ${autoSimulate ? 'button-outline-gold' : 'button-secondary'}`}
+            className="button button-outline-gold"
             style={{ padding: '6px 14px', fontSize: '12px' }}
-            onClick={() => setAutoSimulate(!autoSimulate)}
+            onClick={fetchOrders}
           >
-            {autoSimulate ? '⚡ Auto-Simulate ON' : '⏸ Auto-Simulate OFF'}
+            🔄 Refresh
           </button>
         </div>
       </div>
@@ -2978,81 +2959,172 @@ function Orders() {
   );
 }
 
-function Admin() {
-
+function AdminDashboard({ user, onLogout }) {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
-  const [newProduct, setNewProduct] = useState({ name: '', description: '', price: '', category_id: '' });
+  const [categories, setCategories] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [deliveryPartners, setDeliveryPartners] = useState([]);
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    description: '',
+    price: '',
+    category_id: '',
+    stock: '50',
+    image_url: ''
+  });
+  const [newStaff, setNewStaff] = useState({
+    name: '',
+    email: '',
+    password: '',
+    phone: '',
+    role: 'seller'
+  });
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
   async function load() {
     try {
-      const [o, p] = await Promise.all([api.get('/orders/admin/all'), api.get('/products')]);
-      setOrders(o.data);
-      setProducts(p.data);
+      const [o, p, c, u, d] = await Promise.all([
+        api.get('/orders/admin/all'),
+        api.get('/products?all=true'),
+        api.get('/products/categories'),
+        api.get('/auth/users'),
+        api.get('/orders/delivery-partners')
+      ]);
+      setOrders(Array.isArray(o.data) ? o.data : []);
+      setProducts(Array.isArray(p.data) ? p.data : []);
+      setCategories(Array.isArray(c.data) ? c.data : []);
+      setUsersList(Array.isArray(u.data) ? u.data : []);
+      setDeliveryPartners(Array.isArray(d.data) ? d.data : []);
+      setError('');
     } catch (e) {
-      setMessage(e.response?.data?.message || 'Admin privileges required.');
+      setError(e.response?.data?.message || e.userMessage || 'Admin privileges required.');
     }
   }
 
-  // Real-time polling every 3 seconds
   useEffect(() => {
     load();
-    const interval = setInterval(() => {
-      load();
-    }, 3000);
+    const interval = setInterval(load, 5000);
     return () => clearInterval(interval);
   }, []);
 
   async function addProduct(e) {
     e.preventDefault();
+    setError('');
     try {
-      await api.post('/products', newProduct);
-      setNewProduct({ name: '', description: '', price: '', category_id: '' });
+      await api.post('/products', {
+        name: newProduct.name.trim(),
+        description: newProduct.description.trim(),
+        price: Number(newProduct.price),
+        category_id: newProduct.category_id ? Number(newProduct.category_id) : null,
+        stock: Number(newProduct.stock || 50),
+        image_url: newProduct.image_url.trim()
+      });
+      setNewProduct({ name: '', description: '', price: '', category_id: '', stock: '50', image_url: '' });
       setMessage('✅ New product added successfully!');
-      load();
+      await load();
     } catch (err) {
-      setMessage('Could not add product.');
+      setError(err.response?.data?.message || 'Could not add product.');
+    }
+  }
+
+  async function toggleProductAvailability(p) {
+    setError('');
+    const nextAvail = !(p.is_available === 1 || p.is_available === true);
+    try {
+      await api.patch(`/products/${p.id}/stock`, {
+        is_available: nextAvail,
+        stock: p.stock ?? 50
+      });
+      setMessage(`Updated availability for "${p.name}".`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update product.');
     }
   }
 
   async function updateStatus(id, status) {
+    setError('');
     try {
       await api.patch(`/orders/${id}/status`, { status });
       setMessage(`Order #${id} status updated to ${status}`);
-      load();
-    } catch (err) { }
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update order status.');
+    }
+  }
+
+  async function assignOrderRider(id, riderId) {
+    setError('');
+    try {
+      await api.patch(`/orders/${id}/assign`, {
+        delivery_user_id: riderId ? Number(riderId) : null
+      });
+      setMessage(`Delivery partner updated for Order #${id}.`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not assign delivery partner.');
+    }
   }
 
   async function removeProduct(id) {
+    setError('');
     try {
       await api.delete(`/products/${id}`);
       setMessage('Product deleted.');
-      load();
-    } catch (err) { }
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not delete product.');
+    }
   }
 
   async function deleteAdminOrder(id) {
     if (!window.confirm(`🗑️ Are you sure you want to delete Order #${id} permanently?`)) return;
+    setError('');
     try {
       await api.delete(`/orders/${id}`);
-      const existingPlaced = JSON.parse(localStorage.getItem('all_placed_orders') || '[]');
-      localStorage.setItem('all_placed_orders', JSON.stringify(existingPlaced.filter((o) => o.id !== id)));
       setMessage(`Order #${id} deleted.`);
-      load();
-    } catch (err) { }
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not delete order.');
+    }
   }
 
   async function clearAllAdminOrders() {
     if (!window.confirm('💥 Are you sure you want to DELETE ALL database orders?')) return;
+    setError('');
     try {
       await api.delete('/orders/admin/clear-all');
-      localStorage.removeItem('all_placed_orders');
-      localStorage.removeItem('claimed_orders');
-      localStorage.removeItem('claimed_deliveries');
       setMessage('All database orders deleted.');
-      load();
-    } catch (err) { }
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not clear orders.');
+    }
+  }
+
+  async function handleCreateStaff(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/auth/staff', newStaff);
+      setMessage(`✅ Created ${newStaff.role} account for ${newStaff.email}`);
+      setNewStaff({ name: '', email: '', password: '', phone: '', role: 'seller' });
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not create staff user.');
+    }
+  }
+
+  async function handleRoleChange(userId, role) {
+    setError('');
+    try {
+      await api.patch(`/auth/users/${userId}/role`, { role });
+      setMessage(`Updated user #${userId} role to ${role}.`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update role.');
+    }
   }
 
   const totalRevenue = orders.reduce((s, o) => s + Number(o.total_amount), 0);
@@ -3063,14 +3135,22 @@ function Admin() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '36px', color: 'var(--royal-gold)', marginBottom: '4px' }}>Admin Control Center</h1>
-          <p style={{ color: 'var(--text-muted)' }}>Manage products, view analytics, and update live orders</p>
+          <p style={{ color: 'var(--text-muted)' }}>
+            Signed in as <strong>{user.name}</strong> ({user.email}) | Role: <strong>{user.role}</strong>
+          </p>
         </div>
-        <span className="live-pulse-badge">
-          <span className="pulse-dot"></span> LIVE AUTO-POLLING ACTIVE
-        </span>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <span className="live-pulse-badge">
+            <span className="pulse-dot"></span> LIVE AUTO-POLLING ACTIVE
+          </span>
+          <button className="button button-secondary" style={{ padding: '6px 14px', fontSize: '12px' }} onClick={onLogout}>
+            Sign Out 🔒
+          </button>
+        </div>
       </div>
 
       {message && <div className="notice" style={{ marginTop: '16px' }}>{message}</div>}
+      {error && <div className="error" style={{ marginTop: '16px' }}>{error}</div>}
 
       {/* Admin Stats Grid */}
       <div className="stats-grid" style={{ marginTop: '20px' }}>
@@ -3110,14 +3190,41 @@ function Admin() {
               value={newProduct.description}
               onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
             />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <input
+                className="input-field"
+                type="number"
+                step="0.01"
+                placeholder="Price in ₹ (e.g. 70)"
+                required
+                value={newProduct.price}
+                onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+              />
+              <input
+                className="input-field"
+                type="number"
+                min="0"
+                placeholder="Stock (e.g. 50)"
+                value={newProduct.stock}
+                onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
+              />
+            </div>
+            <select
+              className="input-field"
+              style={{ background: 'var(--primary-emerald)' }}
+              value={newProduct.category_id}
+              onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}
+            >
+              <option value="">Select Category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
             <input
               className="input-field"
-              type="number"
-              step="0.01"
-              placeholder="Price in ₹ (e.g. 70)"
-              required
-              value={newProduct.price}
-              onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+              placeholder="Image URL (optional)"
+              value={newProduct.image_url}
+              onChange={(e) => setNewProduct({ ...newProduct, image_url: e.target.value })}
             />
             <button className="button" style={{ width: '100%' }}>Add Product to Menu</button>
           </form>
@@ -3129,19 +3236,122 @@ function Admin() {
           {!products.length ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>No products found in database.</p>
           ) : (
-            products.map((p) => (
-              <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <div>
-                  <strong style={{ fontSize: '15px' }}>{p.name}</strong>
-                  <div style={{ fontSize: '13px', color: 'var(--royal-gold)' }}>₹{Number(p.price).toFixed(2)}</div>
+            products.map((p) => {
+              const available = p.is_available === 1 || p.is_available === true;
+              return (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', gap: '8px', flexWrap: 'wrap' }}>
+                  <div>
+                    <strong style={{ fontSize: '15px' }}>{p.name}</strong>
+                    <div style={{ fontSize: '13px', color: 'var(--royal-gold)' }}>
+                      ₹{Number(p.price).toFixed(2)} • Stock: {p.stock ?? 50}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="button button-outline-gold"
+                      style={{ padding: '4px 10px', fontSize: '12px', color: available ? '#4caf50' : '#ff8a8a' }}
+                      onClick={() => toggleProductAvailability(p)}
+                    >
+                      {available ? 'Available' : 'Unavailable'}
+                    </button>
+                    <button
+                      className="button button-secondary"
+                      style={{ padding: '4px 12px', fontSize: '12px', color: 'var(--accent-red)', borderColor: 'rgba(217,56,56,0.3)' }}
+                      onClick={() => removeProduct(p.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                <button
-                  className="button button-secondary"
-                  style={{ padding: '4px 12px', fontSize: '12px', color: 'var(--accent-red)', borderColor: 'rgba(217,56,56,0.3)' }}
-                  onClick={() => removeProduct(p.id)}
-                >
-                  Delete
-                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Staff & Role Management */}
+      <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginTop: '24px' }}>
+        <div className="card">
+          <h2 style={{ fontSize: '20px', marginBottom: '16px', color: 'var(--royal-gold)' }}>Create Staff Account</h2>
+          <form onSubmit={handleCreateStaff}>
+            <input
+              className="input-field"
+              placeholder="Staff Name"
+              required
+              value={newStaff.name}
+              onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
+            />
+            <input
+              className="input-field"
+              type="email"
+              placeholder="Staff Email"
+              required
+              value={newStaff.email}
+              onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
+            />
+            <input
+              className="input-field"
+              placeholder="Phone Number"
+              value={newStaff.phone}
+              onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })}
+            />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <input
+                className="input-field"
+                type="password"
+                placeholder="Password (min 6 chars)"
+                required
+                value={newStaff.password}
+                onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
+              />
+              <select
+                className="input-field"
+                style={{ background: 'var(--primary-emerald)' }}
+                value={newStaff.role}
+                onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
+              >
+                <option value="seller">Seller</option>
+                <option value="delivery">Delivery Partner</option>
+              </select>
+            </div>
+            <button className="button" style={{ width: '100%' }}>Create Staff User</button>
+          </form>
+        </div>
+
+        <div className="card">
+          <h2 style={{ fontSize: '20px', marginBottom: '16px', color: 'var(--royal-gold)' }}>Users & Roles ({usersList.length})</h2>
+          {!usersList.length ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>No users found.</p>
+          ) : (
+            usersList.map((u) => (
+              <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', gap: '8px', flexWrap: 'wrap' }}>
+                <div>
+                  <strong style={{ fontSize: '14px' }}>{u.name}</strong>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{u.email}</div>
+                </div>
+                {u.email?.toLowerCase() === 'rudra' ? (
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--royal-gold)', padding: '6px 10px', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
+                    Primary Admin
+                  </span>
+                ) : (
+                  <select
+                    value={u.role}
+                    onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                    style={{
+                      background: 'var(--primary-emerald)',
+                      color: 'var(--royal-gold)',
+                      border: '1px solid var(--border-color)',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      fontSize: '13px'
+                    }}
+                  >
+                    <option value="customer">customer</option>
+                    <option value="seller">seller</option>
+                    <option value="delivery">delivery</option>
+                  </select>
+                )}
               </div>
             ))
           )}
@@ -3174,6 +3384,23 @@ function Admin() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <select
+                value={o.assigned_delivery_id || ''}
+                onChange={(e) => assignOrderRider(o.id, e.target.value)}
+                style={{
+                  background: 'var(--primary-emerald)',
+                  color: '#fff',
+                  border: '1px solid var(--border-color)',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  fontSize: '13px'
+                }}
+              >
+                <option value="">Assign Rider...</option>
+                {deliveryPartners.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
+                ))}
+              </select>
               <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Status:</span>
               <select
                 value={o.status}
@@ -3205,6 +3432,20 @@ function Admin() {
         ))
       )}
     </>
+  );
+}
+
+function Admin() {
+  return (
+    <PortalAuthGuard
+      portal="admin"
+      allowedRoles={['admin']}
+      icon="🛡️"
+      title="Admin Control Center"
+      subtitle="Sign in with your authorized Administrator account"
+    >
+      {({ user, onLogout }) => <AdminDashboard user={user} onLogout={onLogout} />}
+    </PortalAuthGuard>
   );
 }
 

@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(150) NOT NULL UNIQUE,
   password VARCHAR(255) NOT NULL,
   phone VARCHAR(20),
-  role ENUM('customer','admin') NOT NULL DEFAULT 'customer',
+  role ENUM('customer','admin','seller','delivery') NOT NULL DEFAULT 'customer',
+  reset_otp VARCHAR(10) NULL,
+  reset_otp_expires DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -20,13 +22,16 @@ CREATE TABLE IF NOT EXISTS categories (
 CREATE TABLE IF NOT EXISTS products (
   id INT AUTO_INCREMENT PRIMARY KEY,
   category_id INT NULL,
+  seller_id INT NULL,
   name VARCHAR(150) NOT NULL,
   description TEXT,
   price DECIMAL(10,2) NOT NULL,
+  stock INT NOT NULL DEFAULT 50,
   image_url VARCHAR(500),
   is_available BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+  FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS addresses (
@@ -61,6 +66,9 @@ CREATE TABLE IF NOT EXISTS orders (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
   address_id INT NOT NULL,
+  seller_id INT NULL,
+  assigned_delivery_id INT NULL,
+  delivered_by VARCHAR(150) DEFAULT NULL,
   total_amount DECIMAL(10,2) NOT NULL,
   payment_method ENUM('COD','ONLINE_UPI') NOT NULL DEFAULT 'COD',
   payment_status ENUM('PENDING','PAID','FAILED') NOT NULL DEFAULT 'PENDING',
@@ -68,7 +76,9 @@ CREATE TABLE IF NOT EXISTS orders (
   status ENUM('PENDING','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id),
-  FOREIGN KEY (address_id) REFERENCES addresses(id)
+  FOREIGN KEY (address_id) REFERENCES addresses(id),
+  FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE SET NULL,
+  FOREIGN KEY (assigned_delivery_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS order_items (

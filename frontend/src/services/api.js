@@ -40,6 +40,14 @@ api.interceptors.response.use(
           ? 'Server is waking up or timed out. Please try again in a moment.'
           : 'Network error. Please check your internet connection and try again.';
     } else {
+      if (error.response.status === 401) {
+        const requestUrl = error.config?.url || '';
+        if (!requestUrl.includes('/auth/login') && !requestUrl.includes('/auth/register')) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          window.dispatchEvent(new Event('auth_expired'));
+        }
+      }
       error.userMessage =
         error.response?.data?.message ||
         error.response?.data?.error ||
