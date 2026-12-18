@@ -2776,7 +2776,7 @@ function Orders() {
                   )}
                   <button
                     className="button button-outline-gold"
-                    style={{ padding: '4px 12px', fontSize: '12px', background: 'rgba(76,175,80,0.15)', borderColor: '#4caf50', color: '#4caf50' }}
+                    style={{ padding: '4px 12px', fontSize: '12px', background: 'rgba(76,175,80,0.15)', borderColor: '#2e7d32', color: '#1b5e20' }}
                     onClick={() => handleRepeatOrder(o)}
                   >
                     🔄 Repeat Order
@@ -2788,7 +2788,7 @@ function Orders() {
                   >
                     🧾 View & Print GST Invoice Bill
                   </button>
-                  <strong style={{ color: o.status === 'CANCELLED' ? '#ff4d4d' : 'var(--royal-gold)', fontSize: '13px', background: o.status === 'CANCELLED' ? 'rgba(255,77,77,0.15)' : 'rgba(229,193,88,0.15)', padding: '4px 10px', borderRadius: '6px' }}>
+                  <strong style={{ color: o.status === 'CANCELLED' ? '#c62828' : '#8C6400', fontSize: '13px', background: o.status === 'CANCELLED' ? 'rgba(255,77,77,0.15)' : 'rgba(212,175,55,0.2)', border: o.status === 'CANCELLED' ? '1px solid #ef9a9a' : '1px solid rgba(184,134,11,0.4)', padding: '4px 10px', borderRadius: '6px' }}>
                     {o.status}
                   </strong>
                 </div>

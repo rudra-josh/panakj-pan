@@ -2,8 +2,8 @@
   --primary-emerald: #146B3A;
   --emerald-light: #2E8B57;
   --emerald-gradient: linear-gradient(135deg, #146B3A 0%, #2E8B57 100%);
-  --royal-gold: #D4AF37;
-  --gold-hover: #B5932B;
+  --royal-gold: #B8860B;
+  --gold-hover: #9A6F04;
   --gold-glow: rgba(212, 175, 55, 0.25);
   --accent-red: #B23A2B;
   --bg-color: #FFFFFF;
@@ -183,21 +183,38 @@ h1, h2, h3, .brand-title {
   box-shadow: none;
 }
 
+.nav .button-secondary {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .button-secondary:hover {
-  background: rgba(229, 193, 88, 0.1);
+  background: rgba(229, 193, 88, 0.15);
   color: var(--royal-gold);
   border-color: var(--royal-gold);
 }
 
+.nav .button-secondary:hover {
+  color: #F2D479;
+  border-color: #F2D479;
+}
+
 .button-outline-gold {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1.5px solid var(--royal-gold);
+  color: #8C6400;
+}
+
+.nav .button-outline-gold {
   background: transparent;
-  border: 1px solid var(--royal-gold);
-  color: var(--royal-gold);
+  border: 1px solid #D4AF37;
+  color: #F2D479;
 }
 
 .button-outline-gold:hover {
   background: var(--royal-gold);
-  color: var(--primary-emerald);
+  color: #FFFFFF;
 }
 
 /* Container */
