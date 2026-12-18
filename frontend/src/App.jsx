@@ -2382,10 +2382,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
       created_at: new Date().toISOString()
     };
 
-    // Clear guest cart after order placement
-    localStorage.removeItem('guest_cart');
-
-    let finalId = tempOrderId;
+    let finalId = null;
     const payload = { ...form, payment_method: finalPayMethod, transaction_ref: finalTxRef, items: cartItems };
 
     try {
@@ -2394,14 +2391,16 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
         finalId = data.orderId;
         newOrder.id = data.orderId;
       }
-    } catch (err) { }
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.userMessage || 'Please login to place your order.';
+      setMessage(`❌ Order failed: ${errMsg}`);
+      setLoading(false);
+      return;
+    }
 
-    // Save to all_placed_orders for instant cross-tab real-time seller synchronization
-    try {
-      const existing = JSON.parse(localStorage.getItem('all_placed_orders') || '[]');
-      const updated = [newOrder, ...existing.filter((o) => o.id !== newOrder.id)];
-      localStorage.setItem('all_placed_orders', JSON.stringify(updated));
-    } catch (err) { }
+    // Clear cart & stale local order cache; live orders come from backend API
+    localStorage.removeItem('guest_cart');
+    localStorage.removeItem('all_placed_orders');
 
     if (fetchCart) fetchCart();
 
@@ -2636,26 +2635,13 @@ function Orders() {
   }, []);
 
   async function fetchOrders() {
-    let localOrders = [];
-    try {
-      localOrders = JSON.parse(localStorage.getItem('all_placed_orders') || '[]');
-    } catch (e) { }
-
     try {
       const { data } = await api.get('/orders/my');
       const dbOrders = Array.isArray(data) ? data : [];
-      // Always prefer live backend orders so status updates from Seller/Delivery show in real time
-      const combined = [...dbOrders];
-      const seen = new Set(dbOrders.map((o) => o.id));
-      for (const ord of localOrders) {
-        if (!seen.has(ord.id)) {
-          seen.add(ord.id);
-          combined.push(ord);
-        }
-      }
-      setOrders(combined);
+      setOrders(dbOrders);
+      localStorage.removeItem('all_placed_orders');
     } catch (err) {
-      if (localOrders.length > 0) setOrders(localOrders);
+      setOrders([]);
     }
   }
 
