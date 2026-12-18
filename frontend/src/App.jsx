@@ -750,7 +750,7 @@ function Home({ shopStatus }) {
     if (validPins.includes(pin.trim())) {
       setPinStatus('✅ Great news! Instant 30-minute home delivery is available in Botad (PIN 364710).');
     } else {
-      setPinStatus('❌ Delivery currently unavailable for this PIN code. (Supported: 364710 - Botad)');
+      setPinStatus('❌ Service is not available for this PIN code. Delivery is only available in Botad (PIN: 364710).');
     }
   }
 
@@ -2334,7 +2334,13 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
             state: detectedState || prev.state,
             pincode: detectedPin || prev.pincode
           }));
-          setLocationMsg('✅ Live address filled! Please verify your flat/house number and PIN code.');
+          const isBotadCity = detectedCity.trim().toLowerCase() === 'botad';
+          const isValidPin = detectedPin === '364710';
+          if (!isBotadCity || !isValidPin) {
+            setLocationMsg('⚠️ Service is not available at your detected location. Delivery is only available in Botad (PIN: 364710).');
+          } else {
+            setLocationMsg('✅ Live address filled! Delivery available in Botad (364710).');
+          }
         } catch (err) {
           setForm((prev) => ({
             ...prev,
@@ -2412,8 +2418,8 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
       return;
     }
 
-    if (form.pincode.trim() !== '364710') {
-      setMessage(`🔴 Delivery is ONLY available in Botad (PIN Code: 364710). We do not deliver to PIN code ${form.pincode}`);
+    if (form.city.trim().toLowerCase() !== 'botad' || form.pincode.trim() !== '364710') {
+      setMessage('🔴 Service is not available. Delivery is ONLY available in Botad (PIN: 364710).');
       return;
     }
 
@@ -2579,8 +2585,17 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
                 autoComplete="new-password"
                 required
                 value={form.city}
+                style={{
+                  borderColor: !form.city.trim() ? undefined : form.city.trim().toLowerCase() === 'botad' ? '#4caf50' : '#ff4d4d',
+                  borderWidth: form.city.trim() ? '2px' : undefined
+                }}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
               />
+              {form.city.trim() && form.city.trim().toLowerCase() !== 'botad' && (
+                <span style={{ fontSize: '11px', color: '#c62828', fontWeight: 'bold', display: 'block', marginTop: '2px' }}>
+                  ❌ Service not available outside Botad
+                </span>
+              )}
             </div>
             <div>
               <label style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>PIN Code</label>
@@ -2597,7 +2612,7 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
                 onChange={(e) => setForm({ ...form, pincode: e.target.value })}
               />
               <span style={{ fontSize: '11px', color: form.pincode.trim() === '364710' ? '#2e7d32' : '#c62828', fontWeight: 'bold', display: 'block', marginTop: '2px' }}>
-                {form.pincode.trim() === '364710' ? '✓ Express Delivery Available (364710)' : '❌ Delivery NOT Available in this PIN code (Botad 364710 Only)'}
+                {form.pincode.trim() === '364710' ? '✓ Express Delivery Available (364710)' : '❌ Service is not available for this PIN code (Botad 364710 Only)'}
               </span>
             </div>
           </div>
@@ -2612,14 +2627,14 @@ function Checkout({ shopStatus, cart = [], fetchCart }) {
             onChange={(e) => setForm({ ...form, state: e.target.value })}
           />
 
-          {form.pincode.trim() !== '364710' && (
-            <div style={{ marginTop: '16px', background: 'rgba(217,56,56,0.15)', border: '1px solid #ff4d4d', padding: '12px', borderRadius: '10px', color: '#ff8a8a', textAlign: 'center', fontSize: '13px', fontWeight: 'bold' }}>
-              🚫 Orders cannot be placed. Delivery is strictly restricted to Botad (PIN Code: 364710) ONLY.
+          {((form.city.trim() && form.city.trim().toLowerCase() !== 'botad') || (form.pincode.trim() && form.pincode.trim() !== '364710')) && (
+            <div style={{ marginTop: '16px', background: 'rgba(217,56,56,0.1)', border: '1px solid #d93838', padding: '12px', borderRadius: '10px', color: '#b71c1c', textAlign: 'center', fontSize: '13px', fontWeight: 'bold' }}>
+              🚫 Service is not available. Delivery is ONLY available in Botad (PIN Code: 364710).
             </div>
           )}
 
-          <button className="button" style={{ width: '100%', marginTop: '16px', background: form.pincode.trim() === '364710' ? 'var(--accent-red)' : '#555', fontSize: '15px', padding: '14px', cursor: form.pincode.trim() === '364710' ? 'pointer' : 'not-allowed' }} disabled={loading || form.pincode.trim() !== '364710'}>
-            {loading ? 'Confirming Order...' : form.pincode.trim() === '364710' ? '💵 Place Cash on Delivery Order' : '🔒 Delivery Restricted to Botad 364710 Only'}
+          <button className="button" style={{ width: '100%', marginTop: '16px', background: (form.city.trim().toLowerCase() === 'botad' && form.pincode.trim() === '364710') ? 'var(--accent-red)' : '#555', color: '#fff', fontSize: '15px', padding: '14px', cursor: (form.city.trim().toLowerCase() === 'botad' && form.pincode.trim() === '364710') ? 'pointer' : 'not-allowed' }} disabled={loading || form.city.trim().toLowerCase() !== 'botad' || form.pincode.trim() !== '364710'}>
+            {loading ? 'Confirming Order...' : (form.city.trim().toLowerCase() === 'botad' && form.pincode.trim() === '364710') ? '💵 Place Cash on Delivery Order' : '🔒 Service Not Available (Botad 364710 Only)'}
           </button>
         </form>
 

@@ -27,7 +27,11 @@ async function createOrder(req, res) {
   try {
     const { address_line, city, state, pincode, payment_method, transaction_ref } = req.body;
     if (!address_line || !city || !state || !pincode) return res.status(400).json({ message: 'Complete address is required' });
-    if (!isDeliveryAvailable(pincode)) return res.status(400).json({ message: 'Sorry, delivery is not available in this PIN code' });
+    if (!isDeliveryAvailable(pincode, city)) {
+      return res.status(400).json({
+        message: 'Service is not available. Delivery is only available in Botad (PIN: 364710).'
+      });
+    }
 
     const cartId = await getOrCreateCart(req.user.id);
     let [items] = await connection.query(`
