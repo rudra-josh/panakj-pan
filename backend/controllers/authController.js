@@ -289,58 +289,6 @@ async function updateUserRole(req, res) {
   }
 }
 
-const jwt = require('jsonwebtoken');
-
-async function googleAuth(req, res) {
-  try {
-    const { name, email, credential, idToken } = req.body;
-    let targetEmail = email;
-    let targetName = name;
-
-    const rawToken = credential || idToken;
-    if (rawToken) {
-      try {
-        const decoded = jwt.decode(rawToken);
-        if (decoded && decoded.email) {
-          targetEmail = decoded.email;
-          targetName = decoded.name || targetName || targetEmail.split('@')[0];
-        }
-      } catch (e) {
-        console.warn('Google credential decode fallback:', e.message);
-      }
-    }
-
-    if (!targetEmail) {
-      return res.status(400).json({ message: 'Email or Google credential is required for Google login' });
-    }
-
-    let [rows] = await pool.query('SELECT * FROM users WHERE email=?', [targetEmail]);
-    let user;
-
-    if (!rows.length) {
-      const userName = targetName || targetEmail.split('@')[0];
-      const randomPassword = await bcrypt.hash(`google_${Date.now()}_${Math.random()}`, 10);
-      const [result] = await pool.query(
-        'INSERT INTO users (name, email, password, phone, role) VALUES (?, ?, ?, ?, ?)',
-        [userName, targetEmail, randomPassword, null, 'customer']
-      );
-      user = { id: result.insertId, name: userName, email: targetEmail, phone: null, role: 'customer' };
-    } else {
-      user = rows[0];
-      if (!rawToken && user.role !== 'customer') {
-        return res.status(403).json({
-          message: 'Staff accounts must sign in with email and password.'
-        });
-      }
-    }
-
-    const safeUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || null, role: user.role };
-    res.json({ user: safeUser, token: generateToken(safeUser) });
-  } catch (err) {
-    res.status(500).json({ message: formatError(err) });
-  }
-}
-
 async function forgotPassword(req, res) {
   try {
     const { email } = req.body;
@@ -435,7 +383,6 @@ module.exports = {
   listUsers,
   createStaffUser,
   updateUserRole,
-  googleAuth,
   removeBuyers,
   forgotPassword,
   resetPassword

@@ -8,7 +8,6 @@ const {
   listUsers,
   createStaffUser,
   updateUserRole,
-  googleAuth,
   removeBuyers,
   forgotPassword,
   resetPassword
@@ -18,7 +17,6 @@ router.post('/send-register-otp', sendRegisterOtp);
 router.post('/register', register);
 router.post('/login', login);
 router.get('/me', auth, me);
-router.post('/google', googleAuth);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
